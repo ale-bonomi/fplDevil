@@ -98,7 +98,6 @@ def chip_calendar(data: GameData, ev: pd.DataFrame, squad: list[int], budget: fl
         wgws = [g for g in gws if s <= g <= e]
         if not wgws or not held:
             continue
-        best, best_val = None, -1.0
         fixed = fixed or {}
         horizon = set(horizon_gws or [])
         options = []
@@ -108,27 +107,8 @@ def chip_calendar(data: GameData, ev: pd.DataFrame, squad: list[int], budget: fl
             else:
                 later = [g for g in wgws if g not in horizon]
                 options.append(later or wgws)
-        # Exhaustive search over assignments (<= 4 chips, <= ~20 GWs).
-        for combo in itertools.product(*options):
-            if len(set(combo)) < len(combo):
-                continue
-            a = dict(zip(held, combo))
-            val = 0.0
-            for chip, g in a.items():
-                r = table.loc[g]
-                if chip == "3xc":
-                    val += r["tc_gain"]
-                elif chip == "freehit":
-                    val += r["fh_gain"]
-                    if "wildcard" in a and a["wildcard"] in (g - 1, g + 1):
-                        val -= r["fh_gain"] * 0.5   # FH next to a WC wastes one of them
-                elif chip == "wildcard":
-                    val += r["wc_gain"]
-                elif chip == "bboost":
-                    wc_before = "wildcard" in a and 0 < g - a["wildcard"] <= 3
-                    val += r["bb_gain_after_wc"] if wc_before else r["bb_gain"]
-            if val > best_val:
-                best, best_val = a, val
+        ranked = rank_assignments(table, held, options, top=1)
+        best = ranked[0][1] if ranked else None
         for chip, g in (best or {}).items():
             plan[f"{chip}@{s}-{e}"] = g
         left = e - gws[0] + 1
@@ -144,3 +124,58 @@ def chip_calendar(data: GameData, ev: pd.DataFrame, squad: list[int], budget: fl
         notes.append(f"{unscheduled} fixture(s) have no gameweek yet (postponed). They will be "
                      "rescheduled into double gameweeks, prime Bench Boost / Triple Captain targets.")
     return ChipCalendar(table=table.round(2), plan=plan, notes=notes, unscheduled=unscheduled)
+
+
+def chip_gain(table, chip: str, gw: int, assignment: dict[str, int] | None = None) -> float:
+    """Projected points one chip adds in ``gw``, given the other chips in ``assignment``.
+
+    ``table`` is the calendar table, or the same as ``{gw: row dict}`` for speed.
+    """
+    a = assignment or {}
+    r = table[gw] if isinstance(table, dict) else table.loc[gw]
+    if chip == "3xc":
+        return float(r["tc_gain"])
+    if chip == "freehit":
+        val = float(r["fh_gain"])
+        if "wildcard" in a and a["wildcard"] in (gw - 1, gw + 1):
+            val -= float(r["fh_gain"]) * 0.5   # FH next to a WC wastes one of them
+        return val
+    if chip == "wildcard":
+        return float(r["wc_gain"])
+    if chip == "bboost":
+        wc_before = "wildcard" in a and 0 < gw - a["wildcard"] <= 3
+        return float(r["bb_gain_after_wc"] if wc_before else r["bb_gain"])
+    return 0.0
+
+
+def assignment_value(table, assignment: dict[str, int]) -> float:
+    return float(sum(chip_gain(table, chip, g, assignment) for chip, g in assignment.items()))
+
+
+def rank_assignments(table, held: list[str], options: list[list[int]],
+                     top: int = 50, score=None) -> list[tuple[float, dict[str, int]]]:
+    """Every way to place ``held`` chips (one per gameweek), best first.
+
+    ``options[i]`` lists the gameweeks chip ``held[i]`` may go in. ``score`` turns an
+    assignment's projected gain into the number that ranks it (default: the gain).
+    Exhaustive: at most four chips over ~20 gameweeks.
+    """
+    import heapq
+
+    if not isinstance(table, dict):
+        table = table.to_dict("index")
+    heap: list[tuple[float, int, dict[str, int]]] = []
+    n = 0
+    for combo in itertools.product(*options):
+        if len(set(combo)) < len(combo):
+            continue
+        a = dict(zip(held, combo))
+        val = assignment_value(table, a)
+        key = score(a, val) if score else val
+        n += 1
+        item = (key, -n, a)
+        if len(heap) < top:
+            heapq.heappush(heap, item)
+        elif key > heap[0][0]:
+            heapq.heapreplace(heap, item)
+    return [(k, a) for k, _, a in sorted(heap, key=lambda t: (-t[0], -t[1]))]

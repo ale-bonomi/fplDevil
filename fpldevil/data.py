@@ -46,8 +46,48 @@ def _parse_time(s):
     return pd.Timestamp(s).tz_convert("UTC") if pd.Timestamp(s).tzinfo else pd.Timestamp(s, tz="UTC")
 
 
+def _next_gw(events: pd.DataFrame, now: datetime | None) -> int:
+    """The gameweek whose deadline is next.
+
+    FPL flags it ``is_next``. A cached bootstrap can still flag a gameweek whose
+    deadline has already gone; with ``now`` the first deadline after ``now`` wins.
+    """
+    next_rows = events[events.get("is_next", False) == True]  # noqa: E712
+    flagged = int(next_rows.index[0]) if len(next_rows) else None
+    if now is not None and "deadline" in events.columns:
+        ts = pd.Timestamp(now)
+        future = events[events["deadline"].notna() & (events["deadline"] > ts)]
+        if flagged is not None:
+            dl = events.loc[flagged, "deadline"]
+            if pd.notna(dl) and dl <= ts and len(future):
+                return int(future.index[0])
+            return flagged
+        if len(future):
+            return int(future.index[0])
+    if flagged is not None:
+        return flagged
+    unfinished = events[events["finished"] == False]  # noqa: E712
+    return int(unfinished.index[0]) if len(unfinished) else LAST_GW
+
+
+def bootstrap_is_stale(bs: dict, now: datetime | None = None) -> bool:
+    """True when the bootstrap's next gameweek deadline has already passed."""
+    now = now or now_utc()
+    for ev in bs.get("events", []) or []:
+        if ev.get("is_next"):
+            dl = _parse_time(ev.get("deadline_time"))
+            return bool(pd.notna(dl) and dl <= pd.Timestamp(now))
+    return False
+
+
 def load_game_data(client: FPLClient) -> GameData:
+    """League-wide tables. Against the live API, a bootstrap cached from before the
+    last deadline is fetched again so the page always plans the coming gameweek."""
+    live = getattr(client, "offline_dir", None) is None and hasattr(client, "invalidate")
     bs = client.bootstrap()
+    if live and bootstrap_is_stale(bs):
+        client.invalidate("bootstrap-static", "fixtures", "entry")
+        bs = client.bootstrap()
     fx = client.fixtures()
 
     players = pd.DataFrame(bs["elements"]).set_index("id")
@@ -75,12 +115,7 @@ def load_game_data(client: FPLClient) -> GameData:
     fixtures["event"] = pd.to_numeric(fixtures["event"], errors="coerce")
     fixtures["finished"] = fixtures["finished"].fillna(False).astype(bool)
 
-    next_rows = events[events.get("is_next", False) == True]  # noqa: E712
-    if len(next_rows):
-        next_gw = int(next_rows.index[0])
-    else:
-        unfinished = events[events["finished"] == False]  # noqa: E712
-        next_gw = int(unfinished.index[0]) if len(unfinished) else LAST_GW
+    next_gw = _next_gw(events, now_utc() if live else None)
 
     chip_windows = []
     for c in bs.get("chips", []) or []:
