@@ -6,7 +6,7 @@ plans with these numbers so a transfer that looks affordable here is affordable
 in the official app.
 
 A draft is the squad after its transfers plus the bank left over. It is rated
-with the same team rating as the war room (out of 100 over the next five
+with the same team rating as the Home page (out of 100 over the next five
 gameweeks) and its expected points over the next six, minus any hits.
 """
 from __future__ import annotations

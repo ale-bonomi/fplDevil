@@ -63,7 +63,7 @@ fpldevil plan 1234567 --no-chips --json plan.json
 # Season-long chip calendar only
 fpldevil chips 1234567
 
-# The war room in the browser: next-six-GW horizon, transfers with payback curves,
+# The site in the browser, starting on Home: next-six-GW horizon, transfers with payback curves,
 # transfer plans at your real selling prices (saved, rated, archived when you pick one),
 # three chip strategies with a next-chip reminder, captain quadrant, rival gap race,
 # matchups and a debrief of past calls. Plans and chip picks are saved in your browser.

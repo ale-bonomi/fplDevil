@@ -67,7 +67,7 @@ def test_build_week_keeps_the_current_squad(tmp_path):
 
 def test_page_names_the_jobs():
     page = PAGE.read_text(encoding="utf-8")
-    for slug in ("war-room", "horizon", "schemes", "hit-list", "rivals", "intel", "debrief"):
+    for slug in ("home", "horizon", "schemes", "transfer-plans", "chips", "hit-list", "rivals", "intel", "debrief"):
         assert f'data-page="{slug}"' in page
         assert f'data-view="{slug}"' in page
     for text in ("Team ID", "Your orders", "Starting XI", "Differentials", "Injuries and returns",
