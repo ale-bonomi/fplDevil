@@ -234,6 +234,64 @@
   .match .gain { color: var(--tone); }
   .doubt-line { color: var(--status-doubt); font-size: 13px; }
 
+  /* ----------------------------------------------------------- chips */
+  .linkish { border: 0; background: none; padding: 0; color: var(--accent-soft); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+  .reminder { text-decoration: none; color: var(--text); flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px; background: radial-gradient(260px 120px at 0% 0%, rgba(255, 90, 60, 0.16), transparent 70%), var(--surface); }
+  .reminder .bolt { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); }
+  .reminder .bolt svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+  .reminder .what { display: flex; flex-direction: column; gap: 1px; flex: 1; }
+  .reminder .what small { color: var(--text-muted); font-size: 12px; }
+  .reminder .what b { font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+  .reminder .when { text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .reminder .when strong { display: block; font-size: 20px; color: var(--text); }
+  .reminder.now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 18px 50px -24px var(--glow); }
+  .reminder.now .when strong { color: var(--accent-soft); }
+  .reminder.idle .bolt svg { stroke: var(--text-muted); }
+  .strategies { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: stretch; }
+  .strat.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 18px 50px -26px var(--glow); }
+  .strat .total { font-family: var(--font-mono); font-size: 26px; font-weight: 700; line-height: 1; }
+  .strat .total small { font-size: 12px; font-weight: 400; color: var(--text-muted); margin-left: 6px; }
+  .timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .timeline li { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: start; padding: 9px 10px; border-radius: var(--radius-item); background: var(--surface-2); }
+  .timeline .gwb { font-family: var(--font-mono); font-weight: 700; font-size: 12px; padding: 3px 0; border-radius: 7px; text-align: center; background: var(--bg); border: 1px solid var(--border); }
+  .timeline .gwb.now { border-color: var(--accent); color: var(--accent-soft); }
+  .timeline small { display: block; color: var(--text-muted); font-size: 12px; }
+  .tag.ember { color: var(--accent-soft); border-color: currentColor; background: transparent; }
+  .custom { display: flex; flex-direction: column; gap: 8px; }
+  .custom-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.4fr); gap: 10px; align-items: center; }
+  .custom-row small { display: block; color: var(--text-muted); font-size: 12px; }
+  .cal td.c { padding: 3px; text-align: center; }
+  .cal .cell { min-width: 54px; }
+  .cal .cell.mine { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cal th.c { text-align: center; }
+
+  /* -------------------------------------------------- transfer plans */
+  .ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0; }
+  .ledger div { padding: 10px 12px; border-radius: var(--radius-item); background: var(--surface-2); }
+  .ledger dt { font-size: 12px; color: var(--text-muted); }
+  .ledger dd { margin: 2px 0 0; font-family: var(--font-mono); font-weight: 700; font-size: 18px; }
+  .squad-list { display: flex; flex-direction: column; gap: 4px; }
+  .squad-list h3 { margin: 8px 0 2px; font-size: 12px; color: var(--text-muted); font-family: var(--font-body); font-weight: 500; }
+  .sq { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: var(--radius-item); background: var(--surface-2); border: 1px solid transparent; }
+  .sq.selling { border-color: var(--accent); }
+  .sq .who small { display: block; color: var(--text-muted); font-size: 12px; }
+  .sq .who s { color: var(--text-muted); }
+  .sq .px { font-family: var(--font-mono); font-size: 12px; text-align: right; color: var(--text-muted); }
+  .sq .px strong { display: block; font-size: 14px; color: var(--text); }
+  .sq .px .drop { color: var(--status-doubt); }
+  .sq button { height: 32px; padding: 0 10px; font-size: 13px; }
+  .market-list { display: flex; flex-direction: column; gap: 4px; max-height: 640px; overflow-y: auto; }
+  .mk { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; padding: 7px 10px; border-radius: var(--radius-item); background: var(--surface-2); }
+  .mk.no { opacity: 0.55; }
+  .mk small { display: block; color: var(--text-muted); font-size: 12px; }
+  .mk button { height: 32px; padding: 0 10px; font-size: 13px; }
+  .plans td { vertical-align: top; }
+  .plans tr.chosen td { background: rgba(255, 90, 60, 0.07); }
+  .plans .mv { white-space: normal; min-width: 180px; }
+  .plans .acts { display: flex; gap: 6px; justify-content: flex-end; }
+  .plans .acts button { height: 32px; padding: 0 10px; font-size: 13px; }
+  .score { font-family: var(--font-mono); font-weight: 700; font-size: 18px; }
+
   @media (max-width: 1080px) { .g2 { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 820px) {
     .app { grid-template-columns: minmax(0, 1fr); }
@@ -255,6 +313,9 @@
     .pips { grid-template-columns: 82px 1fr auto; }
     .pips .x6 { display: none; }
     .bar, .dbar { grid-template-columns: 96px 1fr 48px; }
+    .custom-row { grid-template-columns: minmax(0, 1fr); }
+    .mk { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .mk .x6 { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 </style>
@@ -269,6 +330,8 @@
       <li><a href="#war-room" data-page="war-room"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>War room<small id="nav-gw"></small></a></li>
       <li><a href="#horizon" data-page="horizon"><svg viewBox="0 0 24 24"><path d="M3 18h18"/><path d="M6 18V9M10 18V6M14 18v-8M18 18V4"/></svg>Horizon<small>6 GW</small></a></li>
       <li><a href="#schemes" data-page="schemes"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Schemes<small id="nav-ft"></small></a></li>
+      <li><a href="#transfer-plans" data-page="transfer-plans"><svg viewBox="0 0 24 24"><path d="M8 4h8v3H8z"/><path d="M6 5H4v16h16V5h-2"/><path d="M8 12h6l-2-2M16 16h-6l2 2"/></svg>Transfer plans<small id="nav-plans"></small></a></li>
+      <li><a href="#chips" data-page="chips"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Chips<small id="nav-chips"></small></a></li>
       <li><a href="#hit-list" data-page="hit-list"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Hit list<small>C</small></a></li>
       <li><a href="#rivals" data-page="rivals"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="9" r="3"/><path d="M2 20c1-4 4-5 6-5s5 1 6 5M13 15c1-1 2-1 4-1 3 0 4 2 5 6"/></svg>Rivals<small id="nav-rivals"></small></a></li>
       <li><a href="#intel" data-page="intel"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Intel<small>flanks</small></a></li>
@@ -284,6 +347,7 @@
         <input id="team" name="team" inputmode="numeric" autocomplete="off" placeholder="Team ID" required pattern="[0-9]+" />
         <button type="submit" class="btn" id="go">Load</button>
       </form>
+      <p class="note" id="data-meta" hidden><span id="data-text"></span> <button type="button" class="linkish" id="refresh">Refresh</button></p>
     </div>
   </aside>
 
@@ -302,10 +366,13 @@
               <div class="legend" id="hz-legend"></div>
               <div class="hbars" id="hz-bars"></div>
             </section>
-            <section class="card"><div class="ch"><h2 id="orders-title">Your orders</h2><span>in the order to do them</span></div>
-              <ol class="orders" id="orders"></ol>
-              <p class="note" id="notes" hidden></p>
-            </section>
+            <div class="view">
+              <a class="card reminder" id="chip-reminder" href="#chips" aria-live="polite"></a>
+              <section class="card"><div class="ch"><h2 id="orders-title">Your orders</h2><span>in the order to do them</span></div>
+                <ol class="orders" id="orders"></ol>
+                <p class="note" id="notes" hidden></p>
+              </section>
+            </div>
           </div>
           <div class="g2">
             <section class="card"><div class="ch"><h2 id="xi-title">Starting XI</h2><span>bars under each player: his next six weeks, green marks his best two</span></div>
@@ -377,6 +444,78 @@
           </div><span class="lede" id="strategy-note"></span></div>
           <div id="league-moves"><p class="lede">Reading your league…</p></div>
         </section>
+      </div>
+    </section>
+
+    <!-- ================================================= TRANSFER PLANS -->
+    <section class="view" data-view="transfer-plans" hidden>
+      <div class="head">
+        <div><p class="eyebrow" id="tp-eyebrow">Transfer plans</p><h1 id="tp-title">Plan transfers at the prices you can sell for</h1></div>
+        <div class="chips" id="tp-chips"></div>
+      </div>
+      <p class="page-note" data-empty>Load your team to plan transfers.</p>
+      <div data-body hidden class="view">
+        <div class="g2">
+          <section class="card"><div class="ch"><h2 id="draft-title">Draft</h2><span>sell a player, then buy from the market</span></div>
+            <div class="row-line">
+              <label for="draft-name" class="sr">Plan name</label>
+              <input id="draft-name" autocomplete="off" placeholder="Name this plan" maxlength="60" />
+              <button type="button" class="ghost" id="draft-reset">Start over</button>
+            </div>
+            <dl class="ledger" id="draft-ledger"></dl>
+            <p class="doubt-line" id="draft-problems" hidden></p>
+            <div class="squad-list" id="draft-squad"></div>
+            <div class="row-line">
+              <button type="button" class="btn" id="draft-save">Save and rate</button>
+              <span class="lede" id="draft-status"></span>
+            </div>
+          </section>
+          <section class="card market" id="market-card"><div class="ch"><h2 id="market-title">Market</h2><span id="market-sub">today's prices</span></div>
+            <div class="row-line">
+              <label for="market-q" class="sr">Search players</label>
+              <input id="market-q" type="search" autocomplete="off" placeholder="Search by name or club" />
+              <div class="seg" role="group" aria-label="Position" id="market-pos">
+                <button type="button" data-pos="GKP" aria-pressed="false">GK</button>
+                <button type="button" data-pos="DEF" aria-pressed="false">DEF</button>
+                <button type="button" data-pos="MID" aria-pressed="false">MID</button>
+                <button type="button" data-pos="FWD" aria-pressed="false">FWD</button>
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="market-afford" checked /> Only players I can afford</label>
+            <div class="market-list" id="market-list"><p class="lede">Sell a player in the draft to shop for a replacement.</p></div>
+          </section>
+        </div>
+        <section class="card"><div class="ch"><h2>Saved plans</h2><span id="plans-sub">rated against the squad you own now</span></div>
+          <div class="scroll"><table id="plans-table" class="plans"></table></div>
+          <p class="lede" id="plans-empty">No plans saved yet. Draft some transfers above and save them to compare.</p>
+          <details id="plans-archive" hidden><summary class="note" id="archive-label">Archived plans</summary>
+            <div class="scroll"><table id="archive-table" class="plans"></table></div>
+          </details>
+        </section>
+      </div>
+    </section>
+
+    <!-- ========================================================== CHIPS -->
+    <section class="view" data-view="chips" hidden>
+      <div class="head">
+        <div><p class="eyebrow" id="cp-eyebrow">Chips</p><h1 id="cp-title">When to play your chips</h1></div>
+        <div class="chips" id="cp-held"></div>
+      </div>
+      <p class="page-note" data-empty>Load your team to plan your chips.</p>
+      <div data-body hidden class="view">
+        <p class="page-note" id="cp-status" hidden></p>
+        <div class="strategies" id="cp-strategies"></div>
+        <div class="g2">
+          <section class="card"><div class="ch"><h2>Chip calendar</h2><span>points each chip adds in each gameweek · brighter is more</span></div>
+            <div class="scroll"><table class="heat cal" id="cp-calendar"></table></div>
+            <p class="note" id="cp-notes"></p>
+          </section>
+          <section class="card" id="cp-custom"><div class="ch"><h2>Build your own</h2><span>pick the week for each chip you hold</span></div>
+            <div class="custom" id="cp-custom-rows"></div>
+            <p class="doubt-line" id="cp-custom-warn" hidden></p>
+            <div class="row-line"><button type="button" class="btn" id="cp-custom-save">Use my picks</button><span class="lede" id="cp-custom-total"></span></div>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -570,8 +709,8 @@ function ticks(lo, hi, want = 5) {
 }
 
 // ------------------------------------------------------------- pages
-const PAGES = ["war-room", "horizon", "schemes", "hit-list", "rivals", "intel", "debrief"];
-const TITLES = { "war-room": "War room", horizon: "Horizon", schemes: "Schemes", "hit-list": "Hit list", rivals: "Rivals", intel: "Intel", debrief: "Debrief" };
+const PAGES = ["war-room", "horizon", "schemes", "transfer-plans", "chips", "hit-list", "rivals", "intel", "debrief"];
+const TITLES = { "war-room": "War room", horizon: "Horizon", schemes: "Schemes", "transfer-plans": "Transfer plans", chips: "Chips", "hit-list": "Hit list", rivals: "Rivals", intel: "Intel", debrief: "Debrief" };
 const LEGACY = { home: "war-room", matchups: "intel", leagues: "rivals", analytics: "debrief" };
 function currentPage() {
   const name = location.hash.replace("#", "");
@@ -588,6 +727,8 @@ function showPage() {
   $("menu-btn").setAttribute("aria-expanded", "false");
   if (page === "rivals") ensureLeagueList();
   if (page === "debrief") ensureAnalytics();
+  if (page === "chips") ensureChips();
+  if (page === "transfer-plans") ensureMarket();
   redraw();
 }
 window.addEventListener("hashchange", showPage);
@@ -1392,6 +1533,480 @@ async function ensureAnalytics() {
   }
 }
 
+// =========================================================== CHIPS
+// Your chosen chip plan lives in this browser: {source, title, picks:[{chip,name,gw,window,gain}], saved}.
+const BOLT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`;
+const chipKey = (id) => `fpldevil-chips-${id}`;
+function loadJSON(key, fallback) { try { const v = JSON.parse(store.get(key) || "null"); return v ?? fallback; } catch { return fallback; } }
+const saveJSON = (key, value) => store.set(key, JSON.stringify(value));
+const dateText = (iso) => { if (!iso) return ""; const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+
+function chipPlan() {
+  const id = teamId();
+  return id ? loadJSON(chipKey(id), null) : null;
+}
+// Picks still playable: the chip is still held in a window that contains the week, and the week has not gone.
+function livePicks(plan) {
+  if (!plan || !state.week) return [];
+  const held = state.week.team.chips || [];
+  return (plan.picks || []).filter((p) => p.gw >= state.week.gw && held.some((c) => c.id === p.chip && c.from <= p.gw && p.gw <= c.to))
+    .sort((a, b) => a.gw - b.gw);
+}
+function samePicks(a, b) {
+  const k = (xs) => (xs || []).map((p) => `${p.chip}@${p.gw}`).sort().join(",");
+  return k(a) === k(b);
+}
+
+function renderReminder() {
+  const el = $("chip-reminder");
+  if (!state.week) return;
+  const plan = chipPlan();
+  const picks = livePicks(plan);
+  const held = state.week.team.chips || [];
+  $("nav-chips").textContent = held.length ? `${held.length} left` : "";
+  if (!held.length) {
+    el.className = "card reminder idle";
+    el.innerHTML = `<span class="bolt">${BOLT}</span><span class="what"><small>Chips</small><b>All chips played</b></span>`;
+    return;
+  }
+  if (!picks.length) {
+    el.className = "card reminder idle";
+    const why = plan ? "Your saved chip plan has run out of weeks." : "Pick a chip strategy and it shows up here.";
+    el.innerHTML = `<span class="bolt">${BOLT}</span><span class="what"><small>Next chip</small><b>No chip plan yet</b><small>${esc(why)}</small></span><span class="when">Plan chips <strong>→</strong></span>`;
+    return;
+  }
+  const next = picks[0], wait = next.gw - state.week.gw;
+  const then = picks.slice(1, 3).map((p) => `${p.name} GW${p.gw}`).join(", ");
+  const dl = (state.chips && (state.chips.table || []).find((r) => r.gw === next.gw) || {}).deadline || (wait === 0 ? state.week.deadline : null);
+  el.className = `card reminder${wait === 0 ? " now" : ""}`;
+  el.innerHTML = `<span class="bolt">${BOLT}</span><span class="what"><small>Next chip · ${esc(plan.title)}</small><b>${wait === 0 ? `Play your ${esc(next.name)} this week` : `${esc(next.name)} in GW${next.gw}`}</b><small>${dl ? `Before the ${esc(dateText(dl))} deadline. ` : ""}${then ? `Then ${esc(then)}.` : ""}</small></span><span class="when">${wait === 0 ? "this week" : `in ${wait} GW${wait === 1 ? "" : "s"}`}<strong>GW${next.gw}</strong></span>`;
+}
+
+function setChipPlan(plan) {
+  const id = teamId();
+  if (!id) return;
+  if (plan) saveJSON(chipKey(id), { ...plan, saved: new Date().toISOString(), gw: state.week.gw });
+  else store.remove(chipKey(id));
+  renderReminder();
+  if (state.chips) renderChips();
+}
+
+function chipGainAt(chip, gw, picks, window) {
+  const row = (state.chips.table || []).find((r) => r.gw === gw);
+  if (!row) return 0;
+  if (chip === "bboost") {
+    const inWindow = (p) => !window || !p.window || (p.window[0] === window[0] && p.window[1] === window[1]);
+    const wc = picks.find((p) => p.chip === "wildcard" && inWindow(p));
+    if (wc && gw - wc.gw > 0 && gw - wc.gw <= 3) return row.bboost_after_wc;
+  }
+  return row[chip];
+}
+
+function renderChips() {
+  const C = state.chips, w = state.week;
+  if (!C || !w) return;
+  const plan = chipPlan();
+  const mine = livePicks(plan);
+  $("cp-held").innerHTML = (C.held || []).map((c) => `<span class="chip">${esc(c.name)} <strong class="note">GW${c.from}–${c.to}</strong></span>`).join("");
+  $("cp-eyebrow").textContent = `Chips · ${C.held.length} left to play`;
+  $("cp-status").hidden = true;
+  const strategies = C.strategies || [];
+  const top = strategies[0];
+  if (!top) {
+    $("cp-title").textContent = "No chips left to play";
+    $("cp-strategies").innerHTML = "";
+  } else {
+    const first = top.picks[0];
+    $("cp-title").textContent = first ? `Recommended: ${first.name} in GW${first.gw}${top.picks.length > 1 ? `, then ${top.picks.slice(1).map((p) => `${p.name} GW${p.gw}`).slice(0, 2).join(", ")}` : ""}` : "When to play your chips";
+    $("cp-strategies").innerHTML = strategies.map((s, k) => {
+      const picked = plan && plan.source === s.key && samePicks(plan.picks, s.picks);
+      const rows = s.picks.map((p) => `<li><span class="gwb${p.gw === w.gw ? " now" : ""}">GW${p.gw}</span><span><b>${esc(p.name)}</b><small>${esc(p.why)}</small></span><span class="mono gain">${signed(p.gain)}</span></li>`).join("");
+      return `<section class="card strat${picked ? " picked" : ""}"><div class="ch"><h2>${esc(s.title)} ${s.recommended ? '<span class="tag ember">Recommended</span>' : ""}</h2>${picked ? '<span class="tag cover">Your plan</span>' : ""}</div>
+        <p class="lede">${esc(s.blurb)}</p>
+        <p class="total">${signed(s.total)}<small>${s.recommended ? "projected points from chips" : `${signed(s.vs_best)} vs recommended`}</small></p>
+        <ol class="timeline">${rows}</ol>
+        <button type="button" class="${picked ? "ghost" : "btn"}" data-strategy-pick="${k}">${picked ? "Opted in · clear" : "Opt into this plan"}</button></section>`;
+    }).join("");
+  }
+  // calendar
+  const chips = [...new Set((C.held || []).map((c) => c.id))];
+  const order = ["wildcard", "freehit", "bboost", "3xc"].filter((c) => chips.includes(c));
+  const NAMES = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
+  const peaks = Object.fromEntries(order.map((c) => [c, Math.max(0.1, ...C.table.map((r) => r[c]))]));
+  const tint = (v, peak) => { const t = Math.max(0, Math.min(1, v / peak)); return `background:rgba(155,225,93,${(0.06 + t * 0.7).toFixed(2)});color:${t > 0.6 ? "#0f1a08" : "var(--text)"}`; };
+  const held = (chip, gw) => (C.held || []).some((c) => c.id === chip && c.from <= gw && gw <= c.to);
+  $("cp-calendar").innerHTML = `<thead><tr><th>GW</th>${order.map((c) => `<th class="c">${NAMES[c]}</th>`).join("")}<th>Best captain</th><th class="r">Doubles</th><th class="r">Blanks</th></tr></thead><tbody>${C.table.map((r) =>
+    `<tr><td class="mono">GW${r.gw}</td>${order.map((c) => held(c, r.gw)
+      ? `<td class="c"><span class="cell${mine.some((p) => p.chip === c && p.gw === r.gw) ? " mine" : ""}" style="${tint(r[c], peaks[c])}"><span class="p">${f1(r[c])}</span></span></td>`
+      : `<td class="c"><span class="note">–</span></td>`).join("")}<td>${esc(r.tc_player)}</td><td class="mono r">${r.doubles || ""}</td><td class="mono r">${r.blanks || ""}</td></tr>`).join("")}</tbody>`;
+  $("cp-notes").textContent = [...(C.notes || []), "Outlined cells are your plan."].join(" ");
+  renderCustom();
+}
+
+function renderCustom() {
+  const C = state.chips;
+  const plan = chipPlan();
+  const mine = livePicks(plan);
+  $("cp-custom-rows").innerHTML = (C.held || []).map((c, i) => {
+    const chosen = mine.find((p) => p.chip === c.id && c.from <= p.gw && p.gw <= c.to);
+    const weeks = C.table.filter((r) => r.gw >= c.from && r.gw <= c.to);
+    const opts = weeks.map((r) => `<option value="${r.gw}"${chosen && chosen.gw === r.gw ? " selected" : ""}>GW${r.gw} · ${signed(r[c.id])}${r.doubles ? " · double" : ""}${r.blanks ? " · blank" : ""}</option>`).join("");
+    return `<div class="custom-row"><label for="cc-${i}"><b>${esc(c.name)}</b><small>use by GW${c.to}${c.id === "bboost" ? " · worth more 1–3 weeks after a Wildcard" : ""}</small></label><select id="cc-${i}" data-chip="${c.id}" data-from="${c.from}" data-to="${c.to}"><option value="">Not planned</option>${opts}</select></div>`;
+  }).join("") || `<p class="lede">No chips left.</p>`;
+  updateCustomTotal();
+}
+function customPicks() {
+  const NAMES = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
+  const picks = [];
+  document.querySelectorAll("#cp-custom-rows select").forEach((sel) => {
+    if (!sel.value) return;
+    picks.push({ chip: sel.dataset.chip, name: NAMES[sel.dataset.chip] || sel.dataset.chip, gw: Number(sel.value), window: [Number(sel.dataset.from), Number(sel.dataset.to)] });
+  });
+  picks.forEach((p) => { p.gain = Math.round(chipGainAt(p.chip, p.gw, picks, p.window) * 10) / 10; });
+  return picks.sort((a, b) => a.gw - b.gw);
+}
+function updateCustomTotal() {
+  const picks = customPicks();
+  const clash = picks.find((p, i) => picks.some((q, j) => j !== i && q.gw === p.gw));
+  $("cp-custom-warn").hidden = !clash;
+  if (clash) $("cp-custom-warn").textContent = `Only one chip can be played per gameweek. Two are set for GW${clash.gw}.`;
+  $("cp-custom-save").disabled = !!clash || !picks.length;
+  const best = (state.chips.strategies[0] || {}).total;
+  const total = sum(picks.map((p) => p.gain));
+  $("cp-custom-total").textContent = picks.length ? `${signed(total)} projected${best != null ? `, ${signed(total - best)} vs recommended` : ""}` : "Pick at least one week.";
+}
+$("cp-custom-rows").addEventListener("change", updateCustomTotal);
+$("cp-custom-save").addEventListener("click", () => {
+  const picks = customPicks();
+  if (!picks.length) return;
+  setChipPlan({ source: "custom", title: "Your picks", picks });
+  $("cp-custom-total").textContent = "Saved. It is now your plan on the war room.";
+});
+$("cp-strategies").addEventListener("click", (event) => {
+  const b = event.target.closest("[data-strategy-pick]");
+  if (!b) return;
+  const s = state.chips.strategies[Number(b.dataset.strategyPick)];
+  const plan = chipPlan();
+  if (plan && plan.source === s.key && samePicks(plan.picks, s.picks)) setChipPlan(null);
+  else setChipPlan({ source: s.key, title: s.title, picks: s.picks.map(({ chip, name, gw, window, gain }) => ({ chip, name, gw, window, gain })) });
+});
+
+async function ensureChips() {
+  const id = teamId();
+  if (!id || !state.week || (state.chips && state.chips.for === id && state.chips.gw === state.week.gw) || state.chipsLoading === id) return;
+  state.chipsLoading = id;
+  $("cp-status").hidden = false;
+  $("cp-status").textContent = "Scoring every chip in every gameweek you can still play it. This takes a few seconds.";
+  try {
+    const data = await post("/api/chips", { team_id: id });
+    if (teamId() !== id) return;
+    state.chips = { ...data, for: id };
+    renderChips();
+    renderReminder();
+  } catch (err) {
+    $("cp-status").textContent = err.message;
+  } finally {
+    state.chipsLoading = null;
+  }
+}
+
+// ================================================== TRANSFER PLANS
+// Saved plans live in this browser: [{id, name, gw, moves:[{out,in}], status, result, created}].
+// status is "active", "chosen" or "archived". Choosing one archives the rest.
+const plansKey = (id) => `fpldevil-plans-${id}`;
+const tp = { draft: { id: null, name: "", moves: [] }, selling: null, pos: null, market: null, marketFor: null, rating: {} };
+const byId = () => new Map([...(tp.market ? tp.market.players : []), ...state.week.squad.players].map((p) => [p.id, p]));
+
+function loadPlans() {
+  const id = teamId();
+  if (!id) return [];
+  const plans = loadJSON(plansKey(id), []);
+  let changed = false;
+  for (const p of plans) {
+    if (state.week && p.gw < state.week.gw && p.status !== "archived") { p.status = "archived"; p.stale = true; changed = true; }
+  }
+  if (changed) saveJSON(plansKey(id), plans);
+  return plans;
+}
+const savePlans = (plans) => { const id = teamId(); if (id) saveJSON(plansKey(id), plans); };
+
+function draftSquad() {
+  const owned = state.week.squad.players.map((p) => p.id);
+  const swap = new Map(tp.draft.moves.filter((m) => m.in).map((m) => [m.out, m.in]));
+  return owned.map((id) => swap.get(id) || id);
+}
+function draftLedger() {
+  const sq = state.week.squad, owned = new Map(sq.players.map((p) => [p.id, p])), all = byId();
+  let bank = sq.bank;
+  for (const m of tp.draft.moves) {
+    bank += owned.get(m.out).selling_price;
+    if (m.in) bank -= (all.get(m.in) || { price: 0 }).price;
+  }
+  const done = tp.draft.moves.filter((m) => m.in).length;
+  const hits = Math.max(0, done - sq.free_transfers);
+  return { bank: Math.round(bank * 10) / 10, done, open: tp.draft.moves.length - done, hits };
+}
+function clubCounts(squad) {
+  const all = byId(), out = new Map();
+  for (const id of squad) { const p = all.get(id); if (p) out.set(p.club, (out.get(p.club) || 0) + 1); }
+  return out;
+}
+function draftProblems() {
+  const L = draftLedger(), all = byId(), problems = [];
+  if (L.bank < 0) problems.push(`£${f1(-L.bank)}m over budget.`);
+  for (const [club, n] of clubCounts(draftSquad())) if (n > 3) problems.push(`${n} players from ${[...all.values()].find((p) => p.club === club).team}; the limit is 3.`);
+  if (L.open) problems.push(`${L.open} sold player${L.open === 1 ? " has" : "s have"} no replacement yet.`);
+  return problems;
+}
+
+function renderPlansPage() {
+  const w = state.week;
+  if (!w) return;
+  const sq = w.squad;
+  $("tp-eyebrow").textContent = `Transfer plans · GW${w.gw} · ${sq.free_transfers} free transfer${sq.free_transfers === 1 ? "" : "s"}`;
+  $("tp-chips").innerHTML = [`Bank <strong>£${f1(sq.bank)}m</strong>`, `Squad rating <strong>${w.rating && w.rating.rating != null ? w.rating.rating : "–"}</strong>`].map((c) => `<span class="chip">${c}</span>`).join("");
+  renderDraft();
+  renderMarket();
+  renderSavedPlans();
+}
+
+function renderDraft() {
+  const w = state.week, sq = w.squad, L = draftLedger(), all = byId();
+  const moves = new Map(tp.draft.moves.map((m) => [m.out, m]));
+  $("draft-name").value = tp.draft.name;
+  $("draft-title").textContent = tp.draft.id ? `Editing: ${tp.draft.name || "untitled plan"}` : "New draft";
+  const cost = L.hits * 4;
+  $("draft-ledger").innerHTML = [
+    ["Bank after", `<span class="${L.bank < 0 ? "threat" : ""}">£${f1(L.bank)}m</span>`],
+    ["Transfers", `${L.done}<span class="note"> / ${sq.free_transfers} free</span>`],
+    ["Hits", `<span class="${cost ? "threat" : ""}">${cost ? `−${cost}` : "0"}</span>`],
+  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  const problems = draftProblems();
+  $("draft-problems").hidden = !problems.length;
+  $("draft-problems").textContent = problems.join(" ");
+  $("draft-save").disabled = !tp.draft.moves.length || problems.length > 0 || !tp.market;
+  const GROUP = { GKP: "Goalkeepers", DEF: "Defenders", MID: "Midfielders", FWD: "Forwards" };
+  let last = null;
+  $("draft-squad").innerHTML = sq.players.map((p) => {
+    const m = moves.get(p.id);
+    const head = p.pos !== last ? `<h3>${GROUP[p.pos]}</h3>` : "";
+    last = p.pos;
+    const lost = Math.round((p.price - p.selling_price) * 10) / 10;
+    const bought = p.purchase_price != null ? `bought £${f1(p.purchase_price)}m · ` : "";
+    const px = `<span class="px"><strong>£${f1(p.selling_price)}m</strong>${lost > 0 ? `<span class="drop">£${f1(p.price)}m in app</span>` : "sells for"}</span>`;
+    if (m) {
+      const inn = m.in ? all.get(m.in) : null;
+      const who = inn
+        ? `<span class="who"><s>${esc(p.name)}</s> → <span class="in">${esc(inn.name)}</span><small>${esc(inn.team)} · £${f1(inn.price)}m · ${f1(inn.total)} over 6 GW (was ${f1(p.total)})</small></span>`
+        : `<span class="who"><s>${esc(p.name)}</s> <span class="threat">sold</span><small>Pick a ${esc(p.pos)} from the market · up to £${f1(L.bank + 0)}m to spend</small></span>`;
+      return `${head}<div class="sq${tp.selling === p.id ? " selling" : ""}">${who}${px}<span class="row-line" style="flex-wrap:nowrap">${inn ? `<button type="button" class="ghost" data-swap="${p.id}">Change</button>` : ""}<button type="button" class="ghost" data-undo="${p.id}">Keep</button></span></div>`;
+    }
+    const flag = p.status !== "a" ? ` <span class="doubt">${p.chance != null ? `${p.chance}%` : "flagged"}</span>` : "";
+    return `${head}<div class="sq"><span class="who"><b>${esc(p.name)}</b>${flag}<small>${esc(p.team)} · ${bought}now £${f1(p.price)}m · ${f1(p.total)} over 6 GW</small></span>${px}<button type="button" class="ghost" data-sell="${p.id}">Sell</button></div>`;
+  }).join("");
+}
+
+function renderMarket() {
+  const w = state.week;
+  const list = $("market-list");
+  document.querySelectorAll("#market-pos [data-pos]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pos === tp.pos)));
+  if (!tp.market) { list.innerHTML = `<p class="lede">${tp.marketFor ? "Loading today's prices…" : "Sell a player in the draft to shop for a replacement."}</p>`; return; }
+  const L = draftLedger();
+  const sellingRow = tp.selling ? w.squad.players.find((p) => p.id === tp.selling) : null;
+  const move = tp.selling ? tp.draft.moves.find((m) => m.out === tp.selling) : null;
+  const all = byId();
+  const current = move && move.in ? all.get(move.in) : null;
+  const budget = L.bank + (current ? current.price : 0);
+  const squad = draftSquad();
+  const inSquad = new Set(squad);
+  const clubs = clubCounts(squad.filter((id) => !(current && id === current.id)));
+  const q = $("market-q").value.trim().toLowerCase();
+  $("market-title").textContent = sellingRow ? `Replace ${sellingRow.name}` : "Market";
+  $("market-sub").textContent = sellingRow ? `${sellingRow.pos} up to £${f1(budget)}m` : "today's prices · sell a player first";
+  const rows = tp.market.players.filter((p) => (!tp.pos || p.pos === tp.pos) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase().includes(q)) && !inSquad.has(p.id));
+  const shown = rows.filter((p) => !$("market-afford").checked || !sellingRow || p.price <= budget + 1e-9).slice(0, 60);
+  list.innerHTML = shown.length ? shown.map((p) => {
+    const short = sellingRow ? Math.round((p.price - budget) * 10) / 10 : 0;
+    const full = sellingRow && (clubs.get(p.club) || 0) >= 3;
+    const can = sellingRow && short <= 0 && !full && p.pos === sellingRow.pos;
+    const why = !sellingRow ? "" : p.pos !== sellingRow.pos ? `needs a ${sellingRow.pos}` : full ? `3 from ${p.team} already` : short > 0 ? `£${f1(short)}m short` : "";
+    const flag = p.status !== "a" ? ` <span class="doubt">${p.chance != null ? `${p.chance}%` : "flagged"}</span>` : "";
+    return `<div class="mk${sellingRow && !can ? " no" : ""}"><span><b>${esc(p.name)}</b>${flag}<small>${esc(p.team)} ${esc(p.pos)}${why ? ` · <span class="threat">${esc(why)}</span>` : ""}</small></span><span class="mono x6 gain">${f1(p.total)}</span><span class="mono">£${f1(p.price)}m</span>${sellingRow ? `<button type="button" class="${can ? "btn" : "ghost"}" data-buy="${p.id}"${can ? "" : " disabled"}>Buy</button>` : ""}</div>`;
+  }).join("") : `<p class="lede">No players match.</p>`;
+}
+
+async function ensureMarket() {
+  const id = teamId();
+  if (!id || !state.week || (tp.market && tp.marketFor === id && tp.market.gw === state.week.gw)) return;
+  if (tp.marketFor === id && !tp.market) return;
+  tp.marketFor = id;
+  renderMarket();
+  try {
+    const data = await post("/api/market", { team_id: id });
+    if (teamId() !== id) return;
+    tp.market = data;
+    renderDraft();
+    renderMarket();
+  } catch (err) {
+    tp.marketFor = null;
+    $("market-list").innerHTML = `<p class="lede">${esc(err.message)}</p>`;
+  }
+}
+
+$("draft-squad").addEventListener("click", (event) => {
+  const sell = event.target.closest("[data-sell]"), undo = event.target.closest("[data-undo]"), swap = event.target.closest("[data-swap]");
+  if (sell) {
+    const id = Number(sell.dataset.sell);
+    tp.draft.moves.push({ out: id, in: null });
+    tp.selling = id;
+    tp.pos = state.week.squad.players.find((p) => p.id === id).pos;
+  } else if (undo) {
+    const id = Number(undo.dataset.undo);
+    tp.draft.moves = tp.draft.moves.filter((m) => m.out !== id);
+    if (tp.selling === id) tp.selling = null;
+  } else if (swap) {
+    tp.selling = Number(swap.dataset.swap);
+    tp.pos = state.week.squad.players.find((p) => p.id === tp.selling).pos;
+  } else return;
+  $("draft-status").textContent = "";
+  renderDraft();
+  renderMarket();
+  if (tp.selling) {
+    ensureMarket();
+    if (window.matchMedia("(max-width: 1080px)").matches) $("market-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
+$("market-list").addEventListener("click", (event) => {
+  const b = event.target.closest("[data-buy]");
+  if (!b || !tp.selling) return;
+  const m = tp.draft.moves.find((x) => x.out === tp.selling);
+  if (m) m.in = Number(b.dataset.buy);
+  const next = tp.draft.moves.find((x) => !x.in);
+  tp.selling = next ? next.out : null;
+  if (next) tp.pos = state.week.squad.players.find((p) => p.id === next.out).pos;
+  renderDraft();
+  renderMarket();
+});
+$("market-q").addEventListener("input", () => renderMarket());
+$("market-afford").addEventListener("change", () => renderMarket());
+$("market-pos").addEventListener("click", (event) => {
+  const b = event.target.closest("[data-pos]");
+  if (!b) return;
+  tp.pos = tp.pos === b.dataset.pos ? null : b.dataset.pos;
+  renderMarket();
+});
+$("draft-name").addEventListener("input", () => { tp.draft.name = $("draft-name").value; });
+$("draft-reset").addEventListener("click", () => {
+  tp.draft = { id: null, name: "", moves: [] };
+  tp.selling = null;
+  $("draft-status").textContent = "";
+  renderDraft();
+  renderMarket();
+});
+
+async function ratePlan(plan) {
+  const L = draftLedgerFor(plan);
+  return post("/api/plan/rate", { team_id: teamId(), squad: L.squad, bank: L.bank, transfers: plan.moves.length });
+}
+function draftLedgerFor(plan) {
+  const saved = tp.draft;
+  tp.draft = plan;
+  const out = { ...draftLedger(), squad: draftSquad() };
+  tp.draft = saved;
+  return out;
+}
+$("draft-save").addEventListener("click", async () => {
+  const plans = loadPlans();
+  const name = tp.draft.name.trim() || `Plan ${plans.length + 1}`;
+  const plan = { id: tp.draft.id || `p${Date.now()}`, name, gw: state.week.gw, moves: tp.draft.moves.map((m) => ({ ...m })), status: "active", created: new Date().toISOString() };
+  const button = $("draft-save");
+  button.disabled = true;
+  $("draft-status").textContent = "Rating this squad against the best your money can buy…";
+  try {
+    plan.result = await ratePlan(plan);
+  } catch (err) {
+    plan.result = { error: err.message };
+  }
+  const old = plans.find((p) => p.id === plan.id);
+  if (old && old.status === "chosen") plan.status = "chosen";
+  const next = old ? plans.map((p) => (p.id === plan.id ? plan : p)) : [...plans, plan];
+  savePlans(next);
+  tp.draft = { id: null, name: "", moves: [] };
+  tp.selling = null;
+  $("draft-status").textContent = plan.result && plan.result.valid ? `Saved "${name}". Rated ${plan.result.rating} out of 100.` : `Saved "${name}". ${plan.result.error || (plan.result.problems || []).join(" ")}`;
+  renderDraft();
+  renderMarket();
+  renderSavedPlans();
+});
+
+function moveText(plan) {
+  const all = byId();
+  return plan.moves.map((m) => `<span class="out">${esc((all.get(m.out) || { name: `#${m.out}` }).name)}</span> → <span class="in">${esc((all.get(m.in) || { name: m.in ? `#${m.in}` : "?" }).name)}</span>`).join("<br>");
+}
+function planRow(p, base, archived) {
+  const r = p.result || {};
+  const ok = r.valid;
+  const rating = ok ? `<span class="score ${r.rating > base ? "gain" : r.rating < base ? "threat" : ""}">${r.rating}</span><span class="note"> / 100</span>` : `<span class="threat note">${esc(r.error || (r.problems || []).join(" ") || "not rated")}</span>`;
+  const acts = archived
+    ? `<button type="button" class="ghost" data-plan-restore="${p.id}">Restore</button><button type="button" class="ghost" data-plan-delete="${p.id}">Delete</button>`
+    : `${p.status === "chosen" ? '<span class="tag cover">Chosen</span>' : `<button type="button" class="btn" data-plan-choose="${p.id}">Choose</button>`}<button type="button" class="ghost" data-plan-edit="${p.id}">Edit</button><button type="button" class="ghost" data-plan-delete="${p.id}">Delete</button>`;
+  return `<tr class="${p.status === "chosen" ? "chosen" : ""}"><td><b>${esc(p.name)}</b><br><span class="note">GW${p.gw}${p.stale ? " · deadline passed" : ""}</span></td><td class="mv">${moveText(p)}</td><td>${rating}</td><td class="mono r">${ok ? f1(r.xpts) : "–"}</td><td class="mono r ${ok && r.gain >= 0 ? "gain" : "threat"}">${ok ? signed(r.gain) : "–"}</td><td class="mono r">${ok && r.hits ? `−${r.hit_cost}` : "0"}</td><td class="mono r">${ok ? `£${f1(r.bank)}m` : "–"}</td><td><div class="acts">${acts}</div></td></tr>`;
+}
+function renderSavedPlans() {
+  const plans = loadPlans();
+  const w = state.week;
+  const base = w.rating && w.rating.rating != null ? w.rating.rating : null;
+  const live = plans.filter((p) => p.status !== "archived").sort((a, b) => (b.status === "chosen") - (a.status === "chosen") || ((b.result || {}).rating || 0) - ((a.result || {}).rating || 0));
+  const archived = plans.filter((p) => p.status === "archived");
+  const head = `<thead><tr><th>Plan</th><th>Transfers</th><th>Rating</th><th class="r">6 GW xPts</th><th class="r">vs now</th><th class="r">Hits</th><th class="r">Bank</th><th></th></tr></thead>`;
+  $("plans-sub").textContent = base != null ? `your squad today rates ${base} out of 100 · "vs now" is six-week points after hits` : "rated against the squad you own now";
+  $("plans-table").innerHTML = live.length ? head + `<tbody>${live.map((p) => planRow(p, base, false)).join("")}</tbody>` : "";
+  $("plans-empty").hidden = !!live.length;
+  $("plans-archive").hidden = !archived.length;
+  $("archive-label").textContent = `Archived plans (${archived.length})`;
+  $("archive-table").innerHTML = archived.length ? head + `<tbody>${archived.map((p) => planRow(p, base, true)).join("")}</tbody>` : "";
+  const chosen = plans.find((p) => p.status === "chosen");
+  $("nav-plans").textContent = live.length ? String(live.length) : "";
+  $("tp-title").textContent = chosen ? `Your plan for GW${chosen.gw}: ${chosen.name}` : "Plan transfers at the prices you can sell for";
+}
+document.querySelectorAll("#plans-table, #archive-table").forEach((table) => table.addEventListener("click", (event) => {
+  const b = event.target.closest("button");
+  if (!b) return;
+  let plans = loadPlans();
+  const id = b.dataset.planChoose || b.dataset.planEdit || b.dataset.planDelete || b.dataset.planRestore;
+  const plan = plans.find((p) => p.id === id);
+  if (!plan) return;
+  if (b.dataset.planChoose) {
+    plans = plans.map((p) => ({ ...p, status: p.id === id ? "chosen" : "archived" }));
+  } else if (b.dataset.planRestore) {
+    plan.status = "active";
+  } else if (b.dataset.planDelete) {
+    if (!confirm(`Delete "${plan.name}"? This cannot be undone.`)) return;
+    plans = plans.filter((p) => p.id !== id);
+  } else if (b.dataset.planEdit) {
+    const owned = new Set(state.week.squad.players.map((p) => p.id));
+    tp.draft = { id: plan.id, name: plan.name, moves: plan.moves.filter((m) => owned.has(m.out)).map((m) => ({ ...m })) };
+    tp.selling = null;
+    renderDraft();
+    renderMarket();
+    ensureMarket();
+    $("draft-name").focus();
+    return;
+  }
+  savePlans(plans);
+  renderSavedPlans();
+}));
+
+function renderDataMeta() {
+  const d = state.week && state.week.data;
+  if (!d) return;
+  const t = (iso) => { const x = new Date(iso); return Number.isNaN(x.getTime()) ? "" : x.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); };
+  const picks = d.picks_gw != null ? `squad from GW${d.picks_gw}` : "";
+  const refit = d.refitted_at ? `, projections refit ${t(d.refitted_at)}` : "";
+  $("data-text").textContent = `Planning GW${d.gw}, ${picks}. Checked ${t(d.checked_at)}${refit}.`;
+  $("data-meta").hidden = false;
+}
+
 // ============================================================ TEAM
 function renderWeek(data) {
   state.week = data;
@@ -1405,14 +2020,39 @@ function renderWeek(data) {
   $("dl-meta").textContent = `${data.team.name} · ${ft} · £${f1(data.team.bank)}m in the bank${chips.length ? ` · chips: ${chips.join(", ")}` : ""}`;
   $("nav-gw").textContent = `GW${data.gw}`;
   if (!deadline) { $("cd").textContent = `GW${data.gw}`; $("mini").textContent = `GW${data.gw}`; } else tick();
+  if (state.chips && (state.chips.for !== teamId() || state.chips.gw !== data.gw)) state.chips = null;
+  if (tp.market && (tp.marketFor !== teamId() || tp.market.gw !== data.gw)) { tp.market = null; tp.marketFor = null; }
+  if (tp.draftFor !== teamId()) { tp.draft = { id: null, name: "", moves: [] }; tp.selling = null; tp.draftFor = teamId(); }
   renderWarRoom();
+  renderReminder();
   renderHorizon();
   renderSchemes();
+  renderPlansPage();
   renderHitList();
   renderIntel();
+  renderDataMeta();
+  if (currentPage() === "chips") ensureChips();
+  if (currentPage() === "transfer-plans") ensureMarket();
   redraw();
 }
 
+$("refresh").addEventListener("click", async () => {
+  const id = teamId();
+  if (!id) return;
+  const b = $("refresh");
+  b.disabled = true;
+  b.textContent = "Refreshing…";
+  try {
+    state.chips = null;
+    tp.market = null; tp.marketFor = null;
+    renderWeek(await post("/api/week", { team_id: id, refresh: true }));
+  } catch (err) {
+    $("data-text").textContent = err.message;
+  } finally {
+    b.disabled = false;
+    b.textContent = "Refresh";
+  }
+});
 $("lookup").addEventListener("submit", async (event) => {
   event.preventDefault();
   const id = teamId();

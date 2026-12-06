@@ -29,6 +29,8 @@ class ManagerTeam:
     chips_available: list[tuple[str, int, int]]  # (chip, start_gw, stop_gw)
     selling_price: dict[int, float] = field(default_factory=dict)
     entry_id: int | None = None
+    purchase_price: dict[int, float] = field(default_factory=dict)
+    gw: int | None = None             # the gameweek whose picks this squad comes from
     name: str = ""
     notes: list[str] = field(default_factory=list)
 
@@ -83,6 +85,10 @@ def remaining_chips(windows, history: dict, next_gw: int) -> list[tuple[str, int
 
 def load_manager_team(client: FPLClient, data: GameData, entry_id: int) -> ManagerTeam:
     entry = client.entry(entry_id)
+    if (entry.get("current_event") or 0) < data.next_gw - 1 and hasattr(client, "invalidate"):
+        # Cached from before the last deadline: read the manager again.
+        client.invalidate(f"entry/{int(entry_id)}/")
+        entry = client.entry(entry_id)
     hist = client.entry_history(entry_id)
     notes = []
     current = entry.get("current_event") or (data.next_gw - 1)
@@ -98,6 +104,7 @@ def load_manager_team(client: FPLClient, data: GameData, entry_id: int) -> Manag
 
     # --- selling prices
     sp: dict[int, float] = {}
+    paid: dict[int, float] = {}
     try:
         transfers = client.transfers(entry_id)
     except Exception:  # noqa: BLE001
@@ -124,6 +131,7 @@ def load_manager_team(client: FPLClient, data: GameData, entry_id: int) -> Manag
                 pass
             if purchase is None:
                 purchase, approx = now, approx + 1
+        paid[pid] = round(float(purchase), 1)
         sp[pid] = selling_price(purchase, now)
     if approx:
         notes.append(f"{approx} selling price(s) approximated by current price.")
@@ -132,7 +140,8 @@ def load_manager_team(client: FPLClient, data: GameData, entry_id: int) -> Manag
     chips = remaining_chips(data.chip_windows, hist, data.next_gw)
     name = f"{entry.get('name', '')} ({entry.get('player_first_name', '')} {entry.get('player_last_name', '')})".strip()
     return ManagerTeam(players=ids, bank=bank, free_transfers=ft, chips_available=chips,
-                       selling_price=sp, entry_id=entry_id, name=name, notes=notes)
+                       selling_price=sp, entry_id=entry_id, name=name, notes=notes,
+                       purchase_price=paid, gw=int(current))
 
 
 def load_squad_file(path: str | Path, data: GameData) -> ManagerTeam:

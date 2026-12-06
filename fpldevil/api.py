@@ -19,8 +19,8 @@ DEFAULT_CACHE = Path(os.environ.get("FPLDEVIL_CACHE", Path.home() / ".cache" / "
 
 # Seconds before a cached response is considered stale.
 TTL = {
-    "bootstrap-static": 30 * 60,
-    "fixtures": 30 * 60,
+    "bootstrap-static": 10 * 60,
+    "fixtures": 10 * 60,
     "element-summary": 6 * 3600,
     "entry": 10 * 60,
     "leagues-classic": 10 * 60,
@@ -88,6 +88,28 @@ class FPLClient:
                 last_err = e
                 time.sleep(1.5 * (attempt + 1))
         raise RuntimeError(f"Failed to fetch {path}: {last_err}")
+
+    def invalidate(self, *prefixes: str) -> None:
+        """Forget cached responses whose path starts with any prefix, so the next read is live.
+
+        With no prefixes everything is forgotten. Offline snapshots are never touched.
+        """
+        if self.offline_dir is not None:
+            return
+        keep = {}
+        for path, value in self._mem.items():
+            if prefixes and not any(path.startswith(p.rstrip("/") + "/") or path == p for p in prefixes):
+                keep[path] = value
+        self._mem = keep
+        if self.cache_dir is None or not self.cache_dir.exists():
+            return
+        names = [path_to_filename(p)[:-len(".json")] for p in prefixes]
+        for f in self.cache_dir.glob("*.json"):
+            if not names or any(f.stem == n or f.stem.startswith(n + "_") for n in names):
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
 
     # ------------------------------------------------------------- endpoints
     def bootstrap(self) -> dict:

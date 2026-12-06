@@ -22,6 +22,7 @@ from .rating import rate_team
 from .report import _fixture_for, week_sheet
 from .roles import effective_role, load_roles
 from .squad import ManagerTeam, load_manager_team
+from .transfer_plans import squad_rows
 
 _STATUS = {
     "a": "Available",
@@ -333,10 +334,12 @@ def _matchups(data: GameData, owned: list[int], gw: int, ratings=None, roles: di
 
 
 def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
-               mode: str = "short", time_limit: float = 45.0, ctx=None) -> dict:
+               mode: str = "short", time_limit: float = 45.0, ctx=None, keep: dict | None = None) -> dict:
     """This week's sheet, plus the squad rating, chips, flanks, and who you face.
 
     ``ctx`` is a prebuilt GameContext; with it, nothing league-wide is fetched or refitted.
+    ``keep``, when given, is filled with the data, projections and team used, so the
+    chips and transfer-plan pages can reuse them.
     """
     data = ctx.data if ctx is not None else load_game_data(client)
     team = load_manager_team(client, data, int(team_id))
@@ -397,7 +400,13 @@ def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
                             rating=rating)
     deadline = data.deadline(gw)
     order = list(sheet.lineup) + list(sheet.bench)
+    if keep is not None:
+        keep.update(data=data, proj=proj, team=team, histories=histories)
+    built_at = getattr(ctx, "built_at", "") if ctx is not None else ""
     return {
+        "data": {"gw": gw, "picks_gw": team.gw, "built_at": built_at or None,
+                 "checked_at": pd.Timestamp.now(tz="UTC").floor("s").isoformat()},
+        "squad": squad_rows(data, proj, team),
         "team": {"id": int(team_id), "name": team.name, "bank": round(float(team.bank), 1),
                  "free_transfers": team.free_transfers, "chips": _chips(team, gw)},
         "gw": gw,

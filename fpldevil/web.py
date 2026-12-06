@@ -3,26 +3,141 @@
     fpldevil ui
     fpldevil --offline snapshots/gw14 ui --team 1234567
     fpldevil ui --build builds/latest      # reuse a gameweek build (fpldevil build)
+
+With a build, the server still checks the live FPL bootstrap every few minutes.
+When the gameweek, prices or availability have moved on since the build, it
+refits the projections on the live data (reusing the build's match histories),
+so the page never plans a gameweek whose deadline has passed.
 """
 from __future__ import annotations
 
 import json
+import threading
+import time
 import webbrowser
+from dataclasses import replace
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import pandas as pd
+
 from .analytics import build_analytics
 from .api import FPLClient
+from .chip_strategies import build_chip_strategies
 from .context import GameContext, TeamClient, load_context
+from .data import GameData, load_game_data
 from .leagues import build_leagues, entry_leagues
+from .projections import project
+from .transfer_plans import market_rows, rate_plan
 from .week import build_week
 
 PAGE = Path(__file__).with_name("static") / "index.html"
-ROUTES = ("/api/week", "/api/leagues/list", "/api/leagues", "/api/analytics")
+ROUTES = ("/api/week", "/api/leagues/list", "/api/leagues", "/api/analytics",
+          "/api/chips", "/api/market", "/api/plan/rate")
+LIVE_CHECK_S = 5 * 60       # how often a build is compared with the live bootstrap
+TEAM_TTL_S = 20 * 60        # how long one manager's squad and projections are reused
+
+
+def data_signature(data: GameData) -> tuple:
+    """What has to match for projections to still be current: gameweek, prices, availability."""
+    pl = data.players
+    cols = [c for c in ("now_cost", "status", "chance_of_playing_next_round", "news") if c in pl.columns]
+    digest = int(pd.util.hash_pandas_object(pl[cols].astype(str), index=True).sum()) if cols else 0
+    return int(data.next_gw), digest
+
+
+class LiveContext:
+    """A build's context, refitted on live data once the FPL game has moved on."""
+
+    def __init__(self, ctx: GameContext | None, offline_dir: str | None):
+        self.ctx = ctx
+        self.offline_dir = offline_dir
+        self.checked = 0.0
+        self.refitted_at: str | None = None
+        self.lock = threading.Lock()
+
+    def get(self, force: bool = False) -> GameContext | None:
+        if self.ctx is None or self.offline_dir:
+            return self.ctx
+        with self.lock:
+            if not force and time.time() - self.checked < LIVE_CHECK_S:
+                return self.ctx
+            self.checked = time.time()
+            client = FPLClient()
+            if force:
+                client.invalidate("bootstrap-static", "fixtures")
+            try:
+                live = load_game_data(client)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[ui] live check failed, keeping the GW{self.ctx.gw} build: {exc}")
+                return self.ctx
+            if data_signature(live) == data_signature(self.ctx.data):
+                return self.ctx
+            old = self.ctx.gw
+            t0 = time.perf_counter()
+            proj = project(live, histories=self.ctx.histories)
+            self.refitted_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+            self.ctx = replace(self.ctx, data=live, proj=proj, built_at=self.refitted_at,
+                               timings={**self.ctx.timings, "refit": time.perf_counter() - t0})
+            print(f"[ui] live data moved on (GW{old} -> GW{live.next_gw}); refitted in "
+                  f"{time.perf_counter() - t0:.1f}s")
+            return self.ctx
+
+
+class TeamCache:
+    """One manager's squad, projections and derived pages, reused between requests."""
+
+    def __init__(self):
+        self.items: dict[int, dict] = {}
+        self.lock = threading.Lock()
+
+    def get(self, team_id: int, gw: int | None = None) -> dict | None:
+        with self.lock:
+            item = self.items.get(team_id)
+        if item is None or time.time() - item["at"] > TEAM_TTL_S:
+            return None
+        if gw is not None and int(item["data"].next_gw) != int(gw):
+            return None
+        return item
+
+    def put(self, team_id: int, keep: dict) -> dict:
+        keep["at"] = time.time()
+        with self.lock:
+            self.items[team_id] = keep
+        return keep
 
 
 def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limit: float,
                  build_dir: str | None = None, ctx: GameContext | None = None):
+    live = LiveContext(ctx, offline_dir)
+    cache = TeamCache()
+
+    def client_for(current: GameContext | None):
+        if current is not None and build_dir:
+            return TeamClient(Path(build_dir) / "snapshot", offline_dir=offline_dir)
+        return FPLClient(offline_dir=offline_dir) if offline_dir else FPLClient()
+
+    def week(team_id: int, refresh: bool = False) -> tuple[dict, dict]:
+        current = live.get(force=refresh)
+        client = client_for(current)
+        if refresh:
+            client.invalidate(f"entry/{team_id}/", "bootstrap-static", "fixtures")
+        keep: dict = {}
+        payload = build_week(client, team_id, history_top=history_top, mode=mode,
+                             time_limit=time_limit, ctx=current, keep=keep)
+        if live.refitted_at:
+            payload["data"]["refitted_at"] = live.refitted_at
+        keep["week"] = payload
+        return payload, cache.put(team_id, keep)
+
+    def team_state(team_id: int) -> dict:
+        current = live.get()
+        item = cache.get(team_id, current.gw if current is not None else None)
+        if item is None:
+            _, item = week(team_id)
+        return item
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
             print(f"[ui] {self.address_string()} {fmt % args}")
@@ -55,23 +170,37 @@ def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limi
                            "application/json")
                 return
             try:
-                if ctx is not None and build_dir:
-                    client = TeamClient(Path(build_dir) / "snapshot", offline_dir=offline_dir)
-                else:
-                    client = FPLClient(offline_dir=offline_dir) if offline_dir else FPLClient()
+                current = live.get()
                 if route == "/api/week":
-                    payload = build_week(client, team_id, history_top=history_top, mode=mode,
-                                         time_limit=time_limit, ctx=ctx)
+                    payload, _ = week(team_id, refresh=bool(raw.get("refresh")))
+                elif route == "/api/chips":
+                    item = team_state(team_id)
+                    if "chips" not in item:
+                        item["chips"] = build_chip_strategies(item["data"], item["proj"], item["team"])
+                    payload = item["chips"]
+                elif route == "/api/market":
+                    item = team_state(team_id)
+                    if "market" not in item:
+                        item["market"] = market_rows(item["data"], item["proj"])
+                    payload = item["market"]
+                elif route == "/api/plan/rate":
+                    item = team_state(team_id)
+                    squad = [int(x) for x in (raw.get("squad") or [])]
+                    transfers = raw.get("transfers")
+                    payload = rate_plan(item["data"], item["proj"], item["team"], squad,
+                                        float(raw.get("bank") or 0.0),
+                                        int(transfers) if transfers is not None else None)
                 elif route == "/api/leagues/list":
-                    payload = {"leagues": entry_leagues(client, team_id)}
+                    payload = {"leagues": entry_leagues(client_for(current), team_id)}
                 elif route == "/api/leagues":
                     ids = [int(x) for x in (raw.get("league_ids") or [])]
                     nemesis = raw.get("nemesis")
-                    payload = build_leagues(client, team_id, ids, strategy=str(raw.get("strategy") or "medium"),
+                    payload = build_leagues(client_for(current), team_id, ids,
+                                            strategy=str(raw.get("strategy") or "medium"),
                                             horizon=int(raw.get("horizon") or 3), history_top=history_top,
-                                            nemesis=int(nemesis) if nemesis else None, ctx=ctx)
+                                            nemesis=int(nemesis) if nemesis else None, ctx=current)
                 else:
-                    payload = build_analytics(client, team_id, ctx=ctx)
+                    payload = build_analytics(client_for(current), team_id, ctx=current)
             except Exception as exc:  # noqa: BLE001
                 self._send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
                 return
