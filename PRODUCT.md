@@ -49,7 +49,7 @@ Live FPL bootstrap, fixtures, entry picks, and element summaries, via `fpldevil.
 ## Product Principles
 
 - This week is the decision, and the next six gameweeks are its context: every page leads with what the projections say about them.
-- One page per decision, down a vertical menu in the top left (the opposite of the official site): War room, Horizon, Schemes, Hit list, Rivals, Intel, Debrief. Each page's headline is its finding.
+- One page per decision, down a vertical menu in the top left (the opposite of the official site): Home, Horizon, Schemes, Transfer plans, Chips, Hit list, Rivals, Intel, Debrief. Each page's headline is its finding.
 - Show the data in forms that drive a choice: the player-by-gameweek heatmap, the payback curve of a transfer, the captain quadrant (rivals' armbands vs expected points), the gap race against each rival.
 - The lineup is the squad you own now.
 - Show the FPL news the model used, including the date it parsed, and leave unknown returns labeled unknown.

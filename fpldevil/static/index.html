@@ -323,11 +323,11 @@
 <body>
 <div class="app">
   <aside class="side" id="side">
-    <a class="logo" href="#war-room"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3c0 6 2 9 5 11M26 3c0 6-2 9-5 11" stroke="var(--accent)" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="16" cy="19" r="9" fill="none" stroke="var(--accent)" stroke-width="2.4"/><path d="M12 19l3 3 5-6" stroke="var(--gain)" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span>fpl<em>Devil</em></span></a>
+    <a class="logo" href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3c0 6 2 9 5 11M26 3c0 6-2 9-5 11" stroke="var(--accent)" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="16" cy="19" r="9" fill="none" stroke="var(--accent)" stroke-width="2.4"/><path d="M12 19l3 3 5-6" stroke="var(--gain)" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span>fpl<em>Devil</em></span></a>
     <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="side-nav"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
     <span class="mini" id="mini"></span>
     <nav aria-label="Pages" id="side-nav"><ol>
-      <li><a href="#war-room" data-page="war-room"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>War room<small id="nav-gw"></small></a></li>
+      <li><a href="#home" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Home<small id="nav-gw"></small></a></li>
       <li><a href="#horizon" data-page="horizon"><svg viewBox="0 0 24 24"><path d="M3 18h18"/><path d="M6 18V9M10 18V6M14 18v-8M18 18V4"/></svg>Horizon<small>6 GW</small></a></li>
       <li><a href="#schemes" data-page="schemes"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Schemes<small id="nav-ft"></small></a></li>
       <li><a href="#transfer-plans" data-page="transfer-plans"><svg viewBox="0 0 24 24"><path d="M8 4h8v3H8z"/><path d="M6 5H4v16h16V5h-2"/><path d="M8 12h6l-2-2M16 16h-6l2 2"/></svg>Transfer plans<small id="nav-plans"></small></a></li>
@@ -352,10 +352,10 @@
   </aside>
 
   <main>
-    <!-- ======================================================= WAR ROOM -->
-    <section class="view" data-view="war-room">
+    <!-- =========================================================== HOME -->
+    <section class="view" data-view="home">
       <div class="head">
-        <div><p class="eyebrow" id="wr-eyebrow">War room</p><h1 id="wr-title">Plot against your league</h1></div>
+        <div><p class="eyebrow" id="wr-eyebrow">Home</p><h1 id="wr-title">Plot against your league</h1></div>
         <div class="chips" id="wr-chips"></div>
       </div>
       <p class="page-note" id="wr-empty">Enter your team ID in the panel on the left. fplDevil reads the squad you own, projects the next six gameweeks, and reads your mini league rivals.</p>
@@ -709,12 +709,12 @@ function ticks(lo, hi, want = 5) {
 }
 
 // ------------------------------------------------------------- pages
-const PAGES = ["war-room", "horizon", "schemes", "transfer-plans", "chips", "hit-list", "rivals", "intel", "debrief"];
-const TITLES = { "war-room": "War room", horizon: "Horizon", schemes: "Schemes", "transfer-plans": "Transfer plans", chips: "Chips", "hit-list": "Hit list", rivals: "Rivals", intel: "Intel", debrief: "Debrief" };
-const LEGACY = { home: "war-room", matchups: "intel", leagues: "rivals", analytics: "debrief" };
+const PAGES = ["home", "horizon", "schemes", "transfer-plans", "chips", "hit-list", "rivals", "intel", "debrief"];
+const TITLES = { home: "Home", horizon: "Horizon", schemes: "Schemes", "transfer-plans": "Transfer plans", chips: "Chips", "hit-list": "Hit list", rivals: "Rivals", intel: "Intel", debrief: "Debrief" };
+const LEGACY = { "war-room": "home", matchups: "intel", leagues: "rivals", analytics: "debrief" };
 function currentPage() {
   const name = location.hash.replace("#", "");
-  return PAGES.includes(name) ? name : LEGACY[name] || "war-room";
+  return PAGES.includes(name) ? name : LEGACY[name] || "home";
 }
 function showPage() {
   const page = currentPage();
@@ -738,7 +738,12 @@ $("menu-btn").addEventListener("click", () => {
 });
 
 async function post(url, body) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let res;
+  try {
+    res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch {
+    throw new Error("Can't reach the fplDevil server. Start it again with `fpldevil ui`, then reload this page.");
+  }
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Could not read that from FPL.");
   return data;
@@ -764,7 +769,7 @@ function tick() {
 }
 setInterval(tick, 1000);
 
-// ======================================================== WAR ROOM
+// ============================================================ HOME
 const horizonOf = (pid) => (state.week.horizon.players || []).find((p) => p.id === pid);
 function leader() {
   const L = state.leagues.result;
@@ -809,7 +814,7 @@ function renderWarRoom() {
   }
   $("wr-title").textContent = title;
   const rank = L && L.used && L.used.length ? ` · ${L.used.map((l) => l.name).join(", ")}` : "";
-  $("wr-eyebrow").textContent = `War room · ${w.team.name}${rank}`;
+  $("wr-eyebrow").textContent = `Home · ${w.team.name}${rank}`;
   const chips = [`GW${w.gw} <strong class="gain">${f1(w.xpts)}</strong>`, `Next ${gws.length} <strong>${f1(sum(you))}</strong>`];
   if (lead && youTotal != null && lead.total > youTotal) chips.push(`Gap to 1st <strong class="threat">−${lead.total - youTotal}</strong>`);
   $("wr-chips").innerHTML = chips.map((c) => `<span class="chip">${c}</span>`).join("");
@@ -1680,7 +1685,7 @@ $("cp-custom-save").addEventListener("click", () => {
   const picks = customPicks();
   if (!picks.length) return;
   setChipPlan({ source: "custom", title: "Your picks", picks });
-  $("cp-custom-total").textContent = "Saved. It is now your plan on the war room.";
+  $("cp-custom-total").textContent = "Saved. It now shows on Home as your next chip.";
 });
 $("cp-strategies").addEventListener("click", (event) => {
   const b = event.target.closest("[data-strategy-pick]");
