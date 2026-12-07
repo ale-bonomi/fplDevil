@@ -658,16 +658,61 @@
     </section>
   </main>
 </div>
+<!--fpldevil-state-->
 <script>
 {
 const $ = (id) => document.getElementById(id);
 const teamInput = $("team");
 const params = new URLSearchParams(location.search);
-const store = {
-  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
-  set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
-  remove(key) { try { localStorage.removeItem(key); } catch { /* private mode */ } },
-};
+// Saved settings live in a file on this computer (~/.fpldevil/state.json). The server puts
+// them in the page as JSON; changes go back through /api/state. Without that (the page opened
+// some other way), they fall back to this browser's localStorage.
+const store = (() => {
+  const local = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
+    remove(key) { try { localStorage.removeItem(key); } catch { /* private mode */ } },
+  };
+  const seed = document.getElementById("fpldevil-state");
+  let items = null;
+  try { items = seed ? JSON.parse(seed.textContent) : null; } catch { items = null; }
+  if (!items || typeof items !== "object") return local;
+  let pending = {}, timer = null, warned = false;
+  const flush = () => {
+    timer = null;
+    const changes = pending;
+    pending = {};
+    if (!Object.keys(changes).length) return;
+    fetch("/api/state", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changes }) })
+      .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); })
+      .catch((err) => {
+        pending = { ...changes, ...pending };
+        if (!warned) { warned = true; console.warn("fplDevil: could not save settings to disk", err); }
+      });
+  };
+  const queue = (key, value) => {
+    if (value === null) delete items[key]; else items[key] = value;
+    pending[key] = value;
+    if (!timer) timer = setTimeout(flush, 150);
+  };
+  addEventListener("pagehide", flush);
+  // One-time copy of anything this browser saved before settings lived on disk. The marker
+  // stops a plan you later delete from coming back from the browser's old copy.
+  if (!("fpldevil-imported-browser" in items)) {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("fpldevil-") && !(key in items)) queue(key, localStorage.getItem(key));
+      }
+    } catch { /* private mode */ }
+    queue("fpldevil-imported-browser", new Date().toISOString());
+  }
+  return {
+    get: (key) => (key in items ? items[key] : null),
+    set: (key, value) => queue(key, String(value)),
+    remove: (key) => { if (key in items) queue(key, null); },
+  };
+})();
 const stored = params.get("team") || store.get("fpldevil-team");
 if (stored) teamInput.value = stored;
 

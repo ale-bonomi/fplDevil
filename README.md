@@ -34,7 +34,40 @@ Suggested chip timing:
   ...
 ```
 
-## Install
+## Quick start (beta)
+
+You need Python 3.10 or newer (`python3 --version`) and [pipx](https://pipx.pypa.io) (`brew install pipx` on a Mac, `python3 -m pip install --user pipx` elsewhere). Then:
+
+```bash
+pipx install git+https://github.com/ale-bonomi/fplDevil.git
+```
+
+```bash
+fpldevil ui
+```
+
+Your browser opens the site. Type your team ID (the number in the URL of your FPL "Points" page, `fantasy.premierleague.com/entry/<ID>/event/14`) and press Go. The first load takes a minute while it downloads the season's data; after that it's quick.
+
+Run `fpldevil ui` whenever you want it, and press Ctrl-C in the terminal to stop it. To get the latest version:
+
+```bash
+pipx upgrade fpldevil
+```
+
+To install a specific release instead of the latest code, add `@<tag>` to the URL, for example `git+https://github.com/ale-bonomi/fplDevil.git@v0.1.0`. `fpldevil --version` says which one you have.
+
+Found a bug or have an idea? [Open an issue](https://github.com/ale-bonomi/fplDevil/issues).
+
+### Where your data lives
+
+Everything stays on your own computer:
+
+- `~/.fpldevil/state.json` holds what the site remembers: your team ID, saved transfer plans, chip picks and nemesis. It's plain JSON, so you can back it up or copy it to another computer. Use `fpldevil ui --data-dir <folder>` or set `FPLDEVIL_HOME` to keep it somewhere else.
+- `~/.cache/fpldevil` caches responses from the FPL site. It's safe to delete.
+
+Plans saved by an older version in your browser are copied into `state.json` the first time you open the new version.
+
+## Install for development
 
 ```bash
 git clone https://github.com/ale-bonomi/fplDevil.git && cd fplDevil
@@ -66,7 +99,7 @@ fpldevil chips 1234567
 # The site in the browser, starting on Home: next-six-GW horizon, transfers with payback curves,
 # transfer plans at your real selling prices (saved, rated, archived when you pick one),
 # three chip strategies with a next-chip reminder, captain quadrant, rival gap race,
-# matchups and a debrief of past calls. Plans and chip picks are saved in your browser.
+# matchups and a debrief of past calls. Plans and chip picks are saved in ~/.fpldevil/state.json.
 fpldevil ui
 fpldevil ui --team 1234567
 
@@ -209,6 +242,7 @@ Layout:
 ```
 fpldevil/
   api.py            FPL API client, disk cache, offline snapshots
+  state.py          what the site remembers (team, plans, chip picks), saved to ~/.fpldevil
   context.py        gameweek build: league-wide data and projections, computed once
   data.py           raw JSON -> pandas tables
   team_strength.py  Poisson + xG team ratings
