@@ -80,7 +80,7 @@ Found a bug or have an idea? [Open an issue](https://github.com/ale-bonomi/fplDe
 
 Everything stays on your own computer:
 
-- `~/.fpldevil/state.json` holds what the site remembers: your team ID, saved transfer plans, chip picks and nemesis. It's plain JSON, so you can back it up or copy it to another computer. Use `fpldevil ui --data-dir <folder>` or set `FPLDEVIL_HOME` to keep it somewhere else.
+- `~/.fpldevil/state.json` holds what the site remembers: your team ID, saved transfer plans, chip picks, the leagues you read, your archnemesis, and any squad correction you made on Home (transfers, bank or free transfers FPL does not show until the deadline). It's plain JSON, so you can back it up or copy it to another computer. Use `fpldevil ui --data-dir <folder>` or set `FPLDEVIL_HOME` to keep it somewhere else.
 - `~/.cache/fpldevil` caches responses from the FPL site. It's safe to delete.
 
 Plans saved by an older version in your browser are copied into `state.json` the first time you open the new version.
@@ -116,7 +116,7 @@ fpldevil chips 1234567
 
 # The site in the browser, starting on Home: next-six-GW horizon, transfers with payback curves,
 # transfer plans at your real selling prices (saved, rated, archived when you pick one),
-# three chip strategies with a next-chip reminder, captain quadrant, rival gap race,
+# three chip strategies with a next-chip reminder, captaincy quadrant, league tables and gap race, archnemesis head to head,
 # matchups and a debrief of past calls. Plans and chip picks are saved in ~/.fpldevil/state.json.
 fpldevil ui
 fpldevil ui --team 1234567

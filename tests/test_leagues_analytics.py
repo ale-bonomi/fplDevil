@@ -30,7 +30,7 @@ def test_build_leagues_reads_rivals_and_suggests_moves(tmp_path):
     assert sum(1 for row in safe["template"] if row["pos"] == "GKP") <= 2
     assert all(0 <= row["share"] <= 1 for row in safe["template"])
     gaps = [abs(r["gap"]) for r in safe["rivals"]]
-    assert gaps == sorted(gaps) and len(gaps) <= 8
+    assert gaps == sorted(gaps) and len(gaps) == safe["rival_count"]
     assert all(not row["owned"] for row in safe["threats"])
     for move in safe["moves"]:
         assert move["out"]["owned"] and not move["in"]["owned"]

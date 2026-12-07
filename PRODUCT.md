@@ -32,7 +32,7 @@ Local machine. The team ID is the number in the Fantasy Premier League Points UR
 - Show this gameweek's starting XI, bench order, formation, captain, and vice-captain for the current 15.
 - Transfers to watch are the three best single transfers, in rank order, on the squad you already own. They are not applied to the lineup.
 - Show the squad rating, the chip calendar, and which bench players cover which starters.
-- Show your matchups and the league matchups for the week, including open flanks and role matchups.
+- Show your matchups and the league matchups for the week, including attacker-vs-defense matchups by side of the pitch and role matchups.
 - Show this week's best and worst shot channels. Defenders are scored on the attack they face; attackers are weighted by their share of chances.
 - Injuries and return dates come from FPL `status`, `chance_of_playing_next_round`, and `news`. The return-date parser already in projections is the source.
 - Do not rebuild the optimizer, projections, or a transfer market.
@@ -49,7 +49,7 @@ Live FPL bootstrap, fixtures, entry picks, and element summaries, via `fpldevil.
 ## Product Principles
 
 - This week is the decision, and the next six gameweeks are its context: every page leads with what the projections say about them.
-- One page per decision, down a vertical menu in the top left (the opposite of the official site): Home, Horizon, Schemes, Transfer plans, Chips, Hit list, Rivals, Intel, Debrief. Each page's headline is its finding.
+- One page per decision, down a vertical menu in the top left (the opposite of the official site): Home, Leagues, Rivals, Schemes, Transfer plans, Chips, Captaincy, Horizon, Intel, Debrief. Each page's headline is its finding.
 - Show the data in forms that drive a choice: the player-by-gameweek heatmap, the payback curve of a transfer, the captain quadrant (rivals' armbands vs expected points), the gap race against each rival.
 - The lineup is the squad you own now.
 - Show the FPL news the model used, including the date it parsed, and leave unknown returns labeled unknown.

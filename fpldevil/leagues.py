@@ -28,6 +28,7 @@ from .data import GameData, load_game_data
 from .projections import fetch_histories, project, quick_candidates
 from .horizon import squad_weeks
 from .nemesis import build_nemesis
+from .override import apply_override
 from .report import _fixture_for, week_sheet
 from .squad import load_manager_team
 
@@ -53,6 +54,25 @@ def entry_leagues(client: FPLClient, team_id: int) -> list[dict]:
         })
     rows.sort(key=lambda row: (not row["private"], row["size"] or 0))
     return rows
+
+
+def league_table(client: FPLClient, league_id: int, page: int = 1) -> dict:
+    """One page of a classic league's standings, for scrolling the whole table."""
+    raw = client.league_standings(int(league_id), max(1, int(page)))
+    meta = raw.get("league") or {}
+    standings = raw.get("standings") or {}
+    rows = [{
+        "id": int(row["entry"]),
+        "name": str(row.get("entry_name") or row["entry"]),
+        "manager": str(row.get("player_name") or ""),
+        "rank": row.get("rank"),
+        "last_rank": row.get("last_rank"),
+        "total": int(row.get("total") or 0),
+        "event_total": int(row.get("event_total") or 0),
+    } for row in standings.get("results") or []]
+    return {"id": int(league_id), "name": str(meta.get("name") or league_id),
+            "page": int(standings.get("page") or page), "has_next": bool(standings.get("has_next")),
+            "rows": rows}
 
 
 def rival_weight(gap: float) -> float:
@@ -91,11 +111,13 @@ def _available(data: GameData, pid: int) -> bool:
 
 def build_leagues(client: FPLClient, team_id: int, league_ids: list[int] | None = None, *,
                   strategy: str = "medium", horizon: int = 3, max_rivals: int = 30,
-                  history_top: int = 150, nemesis: int | None = None, ctx=None) -> dict:
-    """``ctx`` is a prebuilt GameContext; with it, projections are reused instead of refitted."""
+                  history_top: int = 150, nemesis: int | None = None, ctx=None,
+                  override: dict | None = None) -> dict:
+    """``ctx`` is a prebuilt GameContext; with it, projections are reused instead of refitted.
+    ``override`` is your correction to the public squad (see ``override.py``)."""
     strategy = strategy if strategy in TILT else "medium"
     data = ctx.data if ctx is not None else load_game_data(client)
-    team = load_manager_team(client, data, int(team_id))
+    team = apply_override(load_manager_team(client, data, int(team_id)), data, override)
     entry = client.entry(int(team_id))
     leagues = entry_leagues(client, team_id)
     known = {row["id"]: row for row in leagues}
@@ -267,7 +289,7 @@ def build_leagues(client: FPLClient, team_id: int, league_ids: list[int] | None 
     yours = set(your_mult)
     your_next = sum(float(xnext.get(pid, 0.0)) * mult for pid, mult in your_mult.items())
     rival_rows = []
-    for rival in sorted(nearest, key=lambda r: abs(r["gap"]))[:8]:
+    for rival in sorted(nearest, key=lambda r: abs(r["gap"])):
         picks = squads[rival["id"]]
         theirs = {int(p["element"]) for p in picks}
         captain = next((int(p["element"]) for p in picks if p.get("is_captain")), None)
@@ -308,6 +330,8 @@ def build_leagues(client: FPLClient, team_id: int, league_ids: list[int] | None 
             your_mult=your_mult, captain=sheet.captain, last_gw=last_gw, gws=gws, xh=xh, xnext=xnext,
             describe=describe, budget_for=budget_for, club_ok=club_ok,
             available=lambda pid: _available(data, pid), notes=notes)
+        if nemesis_block is not None:
+            nemesis_block["weeks"] = squad_weeks(data, proj, nemesis_block.pop("squad_ids"), gws)
 
     if not nearest and not nemesis_block:
         notes.append("No rival squads could be read. Check the league IDs.")

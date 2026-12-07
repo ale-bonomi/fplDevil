@@ -16,6 +16,8 @@ from .config import CHIP_NAMES, PlannerParams, apply_plan_mode
 from .data import GameData, load_game_data
 from .horizon import build_horizon, horizon_gws, move_weeks
 from .matchups import opponents_for, started_last_match
+from .minutes_watch import minutes_flags
+from .override import apply_override, override_summary
 from .optimizer import rank_transfers
 from .projections import _return_date, fetch_histories, project, quick_candidates
 from .rating import rate_team
@@ -160,7 +162,8 @@ def _player(data: GameData, proj, pid: int, gw: int, ref: pd.Timestamp, roles: d
     }
 
 
-def _watch(data, proj, ranked, team: ManagerTeam, gw: int, horizon: list[int] | None = None) -> dict:
+def _watch(data, proj, ranked, team: ManagerTeam, gw: int, horizon: list[int] | None = None,
+           flags: dict | None = None) -> dict:
     moves = []
     for move in ranked:
         inn = data.players.loc[move.in_id]
@@ -180,6 +183,7 @@ def _watch(data, proj, ranked, team: ManagerTeam, gw: int, horizon: list[int] | 
             "hits": move.hits,
             "fixture": _fixture_for(data, proj, move.in_id, gw),
             "weeks": move_weeks(data, proj, team.players, move.out_id, move.in_id, horizon or [gw]),
+            "minutes_flag": (flags or {}).get(int(move.in_id)),
         })
     return {
         "moves": moves,
@@ -334,15 +338,18 @@ def _matchups(data: GameData, owned: list[int], gw: int, ratings=None, roles: di
 
 
 def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
-               mode: str = "short", time_limit: float = 45.0, ctx=None, keep: dict | None = None) -> dict:
+               mode: str = "short", time_limit: float = 45.0, ctx=None, keep: dict | None = None,
+               override: dict | None = None) -> dict:
     """This week's sheet, plus the squad rating, chips, flanks, and who you face.
 
     ``ctx`` is a prebuilt GameContext; with it, nothing league-wide is fetched or refitted.
     ``keep``, when given, is filled with the data, projections and team used, so the
     chips and transfer-plan pages can reuse them.
+    ``override`` is your correction to the public squad (see ``override.py``).
     """
     data = ctx.data if ctx is not None else load_game_data(client)
-    team = load_manager_team(client, data, int(team_id))
+    public = load_manager_team(client, data, int(team_id))
+    team = apply_override(public, data, override)
     roles = load_roles()
     gw = data.next_gw
     if ctx is not None:
@@ -390,14 +397,26 @@ def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
     try:
         ranked = rank_transfers(proj.ev[gws], data.players, team.players, team.bank,
                                 team.free_transfers, team.selling_price, pp)
-        watch = _watch(data, proj, ranked, team, gw, horizon_gws(data, proj))
+        in_ids = [int(m.in_id) for m in ranked]
+        flags = minutes_flags(data, histories, list(team.players) + in_ids)
+        watch = _watch(data, proj, ranked, team, gw, horizon_gws(data, proj), flags)
     except Exception as exc:  # noqa: BLE001
+        flags = minutes_flags(data, histories, team.players)
         watch = {"moves": [], "hits": 0,
                  "free_transfers": team.free_transfers, "bank": round(float(team.bank), 1),
                  "note": str(exc)}
     rating = _rating(data, proj, team)
     horizon = build_horizon(data, proj, team.players, sheet.lineup, sheet.bench, horizon_gws(data, proj),
                             rating=rating)
+    target_ids = [int(t["id"]) for t in horizon.get("targets", [])]
+    flags.update(minutes_flags(data, histories, target_ids))
+    for card in cards.values():
+        card["minutes_flag"] = flags.get(int(card["id"]))
+    squad_ids = set(int(p) for p in team.players)
+    minutes_watch = {
+        "squad": [flags[pid] for pid in team.players if pid in flags],
+        "targets": [flag for pid, flag in flags.items() if pid not in squad_ids],
+    }
     deadline = data.deadline(gw)
     order = list(sheet.lineup) + list(sheet.bench)
     if keep is not None:
@@ -423,5 +442,7 @@ def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
         "matchups": _matchups(data, team.players, gw, proj.ratings, roles),
         "channels": _channels(data, team.players, gw),
         "faces": _faces(data, histories, order, gw, roles),
+        "minutes_watch": minutes_watch,
+        "override": override_summary(team, public, override, data),
         "notes": list(team.notes),
     }

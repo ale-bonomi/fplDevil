@@ -28,7 +28,8 @@ from .brand import resolve_logo
 from .chip_strategies import build_chip_strategies
 from .context import GameContext, TeamClient, load_context
 from .data import GameData, load_game_data
-from .leagues import build_leagues, entry_leagues
+from .leagues import build_leagues, entry_leagues, league_table
+from .override import OverrideError, signature
 from .projections import project
 from .state import StateError, StateStore
 from .transfer_plans import market_rows, rate_plan
@@ -37,7 +38,7 @@ from .week import build_week
 PAGE = Path(__file__).with_name("static") / "index.html"
 STATE_MARKER = "<!--fpldevil-state-->"
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
-ROUTES = ("/api/week", "/api/leagues/list", "/api/leagues", "/api/analytics",
+ROUTES = ("/api/week", "/api/leagues/list", "/api/leagues", "/api/leagues/table", "/api/analytics",
           "/api/chips", "/api/market", "/api/plan/rate")
 LIVE_CHECK_S = 5 * 60       # how often a build is compared with the live bootstrap
 TEAM_TTL_S = 20 * 60        # how long one manager's squad and projections are reused
@@ -96,10 +97,12 @@ class TeamCache:
         self.items: dict[int, dict] = {}
         self.lock = threading.Lock()
 
-    def get(self, team_id: int, gw: int | None = None) -> dict | None:
+    def get(self, team_id: int, gw: int | None = None, override: dict | None = None) -> dict | None:
         with self.lock:
             item = self.items.get(team_id)
         if item is None or time.time() - item["at"] > TEAM_TTL_S:
+            return None
+        if item.get("override", signature(None)) != signature(override):
             return None
         if gw is not None and int(item["data"].next_gw) != int(gw):
             return None
@@ -142,24 +145,25 @@ def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limi
             return TeamClient(Path(build_dir) / "snapshot", offline_dir=offline_dir)
         return FPLClient(offline_dir=offline_dir) if offline_dir else FPLClient()
 
-    def week(team_id: int, refresh: bool = False) -> tuple[dict, dict]:
+    def week(team_id: int, refresh: bool = False, override: dict | None = None) -> tuple[dict, dict]:
         current = live.get(force=refresh)
         client = client_for(current)
         if refresh:
             client.invalidate(f"entry/{team_id}/", "bootstrap-static", "fixtures")
         keep: dict = {}
         payload = build_week(client, team_id, history_top=history_top, mode=mode,
-                             time_limit=time_limit, ctx=current, keep=keep)
+                             time_limit=time_limit, ctx=current, keep=keep, override=override)
         if live.refitted_at:
             payload["data"]["refitted_at"] = live.refitted_at
         keep["week"] = payload
+        keep["override"] = signature(override)
         return payload, cache.put(team_id, keep)
 
-    def team_state(team_id: int) -> dict:
+    def team_state(team_id: int, override: dict | None = None) -> dict:
         current = live.get()
-        item = cache.get(team_id, current.gw if current is not None else None)
+        item = cache.get(team_id, current.gw if current is not None else None, override)
         if item is None:
-            _, item = week(team_id)
+            _, item = week(team_id, override=override)
         return item
 
     class Handler(BaseHTTPRequestHandler):
@@ -232,22 +236,23 @@ def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limi
                 self._send(400, json.dumps({"error": "Enter a team ID, the number from your Points page."}).encode(),
                            "application/json")
                 return
+            override = raw.get("override") if isinstance(raw.get("override"), dict) else None
             try:
                 current = live.get()
                 if route == "/api/week":
-                    payload, _ = week(team_id, refresh=bool(raw.get("refresh")))
+                    payload, _ = week(team_id, refresh=bool(raw.get("refresh")), override=override)
                 elif route == "/api/chips":
-                    item = team_state(team_id)
+                    item = team_state(team_id, override)
                     if "chips" not in item:
                         item["chips"] = build_chip_strategies(item["data"], item["proj"], item["team"])
                     payload = item["chips"]
                 elif route == "/api/market":
-                    item = team_state(team_id)
+                    item = team_state(team_id, override)
                     if "market" not in item:
                         item["market"] = market_rows(item["data"], item["proj"])
                     payload = item["market"]
                 elif route == "/api/plan/rate":
-                    item = team_state(team_id)
+                    item = team_state(team_id, override)
                     squad = [int(x) for x in (raw.get("squad") or [])]
                     transfers = raw.get("transfers")
                     payload = rate_plan(item["data"], item["proj"], item["team"], squad,
@@ -255,15 +260,22 @@ def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limi
                                         int(transfers) if transfers is not None else None)
                 elif route == "/api/leagues/list":
                     payload = {"leagues": entry_leagues(client_for(current), team_id)}
+                elif route == "/api/leagues/table":
+                    payload = league_table(client_for(current), int(raw["league_id"]), int(raw.get("page") or 1))
                 elif route == "/api/leagues":
                     ids = [int(x) for x in (raw.get("league_ids") or [])]
                     nemesis = raw.get("nemesis")
                     payload = build_leagues(client_for(current), team_id, ids,
                                             strategy=str(raw.get("strategy") or "medium"),
                                             horizon=int(raw.get("horizon") or 3), history_top=history_top,
-                                            nemesis=int(nemesis) if nemesis else None, ctx=current)
+                                            nemesis=int(nemesis) if nemesis else None, ctx=current,
+                                            override=override)
                 else:
                     payload = build_analytics(client_for(current), team_id, ctx=current)
+            except OverrideError as exc:
+                self._send(400, json.dumps({"error": f"Squad correction: {exc}", "override": True}).encode(),
+                           "application/json")
+                return
             except Exception as exc:  # noqa: BLE001
                 self._send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
                 return
