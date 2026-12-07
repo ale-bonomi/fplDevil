@@ -36,25 +36,33 @@ Suggested chip timing:
 
 ## Quick start (beta)
 
-You need Python 3.10 or newer (`python3 --version`) and [pipx](https://pipx.pypa.io) (`brew install pipx` on a Mac, `python3 -m pip install --user pipx` elsewhere). Then:
+Install [uv](https://docs.astral.sh/uv/), a Python installer that brings its own Python, so you don't need Python or Homebrew set up first. It works on Apple silicon and Intel Macs, Linux and Windows. On a Mac or Linux, in Terminal:
 
 ```bash
-pipx install git+https://github.com/ale-bonomi/fplDevil.git
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+(On Windows, in PowerShell: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`.) Close and reopen the terminal, then install fplDevil and start it:
+
+```bash
+uv tool install --python 3.12 git+https://github.com/ale-bonomi/fplDevil.git
 ```
 
 ```bash
 fpldevil ui
 ```
 
+If the terminal says `fpldevil: command not found`, run `uv tool update-shell`, then open a new terminal window.
+
 Your browser opens the site. Type your team ID (the number in the URL of your FPL "Points" page, `fantasy.premierleague.com/entry/<ID>/event/14`) and press Go. The first load takes a minute while it downloads the season's data; after that it's quick.
 
 Run `fpldevil ui` whenever you want it, and press Ctrl-C in the terminal to stop it. To get the latest version:
 
 ```bash
-pipx upgrade fpldevil
+uv tool upgrade fpldevil
 ```
 
-To install a specific release instead of the latest code, add `@<tag>` to the URL, for example `git+https://github.com/ale-bonomi/fplDevil.git@v0.1.0`. `fpldevil --version` says which one you have.
+To install a specific release instead of the latest code, add `@<tag>` to the URL, for example `git+https://github.com/ale-bonomi/fplDevil.git@v0.1.0`. `fpldevil --version` says which one you have. Already use [pipx](https://pipx.pypa.io)? `pipx install git+https://github.com/ale-bonomi/fplDevil.git` works too, with Python 3.10 or newer.
 
 Found a bug or have an idea? [Open an issue](https://github.com/ale-bonomi/fplDevil/issues).
 
