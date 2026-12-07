@@ -24,6 +24,7 @@ import pandas as pd
 
 from .analytics import build_analytics
 from .api import FPLClient
+from .brand import resolve_logo
 from .chip_strategies import build_chip_strategies
 from .context import GameContext, TeamClient, load_context
 from .data import GameData, load_game_data
@@ -130,9 +131,10 @@ def render_page(store: StateStore | None) -> bytes:
 
 
 def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limit: float,
-                 build_dir: str | None = None, ctx: GameContext | None = None,
+                 build_dir: str | None = None, ctx: GameContext | None = None, logo: str | None = None,
                  store: StateStore | None = None):
     live = LiveContext(ctx, offline_dir)
+    logo_bytes = (logo or resolve_logo(build_dir, log=None)[0]).encode("utf-8")
     cache = TeamCache()
 
     def client_for(current: GameContext | None):
@@ -173,6 +175,9 @@ def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limi
             self.wfile.write(body)
 
         def do_GET(self):
+            if self.path.split("?", 1)[0] in ("/logo.svg", "/favicon.svg"):
+                self._send(200, logo_bytes, "image/svg+xml")
+                return
             if self.path.split("?", 1)[0] not in ("/", "/index.html"):
                 self._send(404, b"Not found", "text/plain; charset=utf-8")
                 return
@@ -277,9 +282,12 @@ def serve(port: int = 8765, offline_dir: str | None = None, *, history_top: int 
     if build_dir:
         ctx = load_context(build_dir)
         print(f"Loaded the GW{ctx.gw} build from {build_dir} ({len(ctx.histories)} player histories)")
+    logo, logo_source = resolve_logo(build_dir)
+    print(f"Logo: {logo_source} copy")
     store = StateStore(state_home)
     server = ThreadingHTTPServer(("127.0.0.1", port),
-                                 make_handler(offline_dir, history_top, mode, time_limit, build_dir, ctx, store))
+                                 make_handler(offline_dir, history_top, mode, time_limit, build_dir, ctx,
+                                              logo=logo, store=store))
     url = f"http://127.0.0.1:{port}/"
     if team_id:
         url += f"?team={int(team_id)}"

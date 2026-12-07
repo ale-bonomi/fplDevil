@@ -80,6 +80,13 @@ def save_context(ctx: GameContext, client: FPLClient, out_dir: Path | str) -> Pa
         pickle.dump({"format": FORMAT, "version": __version__, "pandas": pd.__version__,
                      "built_at": ctx.built_at, "proj": ctx.proj}, fh)
     write_public(ctx, out / "public")
+    from .brand import write_logo
+
+    source = write_logo(out / "public" / "logo.svg")
+    meta_path = out / "public" / "meta.json"
+    meta = json.loads(meta_path.read_text())
+    meta["logo"] = source
+    meta_path.write_text(json.dumps(meta, indent=1))
     return out
 
 
