@@ -36,13 +36,23 @@ Suggested chip timing:
 
 ## Quick start (beta)
 
-Install [uv](https://docs.astral.sh/uv/), a Python installer that brings its own Python, so you don't need Python or Homebrew set up first. It works on Apple silicon and Intel Macs, Linux and Windows. On a Mac or Linux, in Terminal:
+Install [uv](https://docs.astral.sh/uv/), a Python installer that brings its own Python, so you don't need Python set up first. Pick one:
 
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+- **Apple silicon Mac with Homebrew:** `brew install uv`
+- **Windows:** `winget install --id=astral-sh.uv -e`
+- **Intel Mac, Linux, or no Homebrew:** download uv's official installer, then run it. You can open `uv-install.sh` in a text editor first to see what it does.
 
-(On Windows, in PowerShell: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`.) Close and reopen the terminal, then install fplDevil and start it:
+  ```bash
+  curl -LsSf https://astral.sh/uv/install.sh -o uv-install.sh
+  ```
+
+  ```bash
+  sh uv-install.sh
+  ```
+
+  (Homebrew no longer supports Intel Macs, so `brew install uv` there builds it from source, which is slow and may fail.)
+
+Close and reopen the terminal, then install fplDevil and start it:
 
 ```bash
 uv tool install --python 3.12 git+https://github.com/ale-bonomi/fplDevil.git
