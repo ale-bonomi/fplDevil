@@ -140,12 +140,14 @@ def build_nemesis(client, data: GameData, *, nemesis_id: int, team_id: int, you_
                    for r in your_history.get("current", []) or []}
     won = lost = drawn = 0
     diffs = []
+    duel_weeks = []
     for row in history.get("current", []) or []:
         gw = int(row["event"])
         if gw not in yours_by_gw:
             continue
         theirs_pts = int(row.get("points", 0)) - int(row.get("event_transfers_cost", 0) or 0)
         diffs.append(yours_by_gw[gw] - theirs_pts)
+        duel_weeks.append({"gw": gw, "you": yours_by_gw[gw], "them": theirs_pts})
         if yours_by_gw[gw] > theirs_pts:
             won += 1
         elif yours_by_gw[gw] < theirs_pts:
@@ -252,4 +254,10 @@ def build_nemesis(client, data: GameData, *, nemesis_id: int, team_id: int, you_
         "flagged": flagged,
         "moves": moves,
         "captains": captains,
+        "duel_weeks": duel_weeks,
+        "lineups": sorted(({**describe(pid), "yours_mult": your_mult.get(pid, 0), "theirs_mult": theirs.get(pid, 0),
+                            "in_yours": pid in your_mult, "in_theirs": pid in theirs}
+                           for pid in set(your_mult) | set(theirs)),
+                          key=lambda row: -row["xpts"]),
+        "squad_ids": sorted(theirs),
     }

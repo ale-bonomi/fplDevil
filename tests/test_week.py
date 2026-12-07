@@ -67,13 +67,19 @@ def test_build_week_keeps_the_current_squad(tmp_path):
 
 def test_page_names_the_jobs():
     page = PAGE.read_text(encoding="utf-8")
-    for slug in ("home", "horizon", "schemes", "transfer-plans", "chips", "hit-list", "rivals", "intel", "debrief"):
+    slugs = ("home", "leagues", "rivals", "schemes", "transfer-plans", "chips", "captaincy", "horizon", "intel",
+             "debrief")
+    for slug in slugs:
         assert f'data-page="{slug}"' in page
         assert f'data-view="{slug}"' in page
+    nav = [page.index(f'data-page="{slug}"') for slug in slugs]
+    assert nav == sorted(nav), "menu order"
     for text in ("Team ID", "Your orders", "Starting XI", "Differentials", "Injuries and returns",
                  "Fixture swing", "Payback curve", "Ranked moves", "Where points leak",
                  "Moves for your strategy", "Captain quadrant", "Captain ladder", "Gap race",
-                 "Rival watch", "Threats you don't own", "League template", "Open flanks",
+                 "Rival watch", "Threats you don't own", "League template", "Attacker vs defense",
+                 "Full league table", "Projected table", "League pulse", "Squads side by side",
+                 "Correct your squad", "Early subs",
                  "Your matchups", "League matchups", "Best three", "Worst three", "Defenders",
                  "Midfielders and forwards", "Who they face", "Transfers in hindsight", "Captain misses"):
         assert text in page, text
