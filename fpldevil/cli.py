@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from .api import DEFAULT_CACHE, FPLClient
 from .channels import SUMMARY_PATH, build_outlooks, format_outlooks, load_summary
@@ -282,6 +283,25 @@ def cmd_build(args):
     t = ", ".join(f"{k} {v:.1f}s" for k, v in ctx.timings.items())
     print(f"GW{ctx.gw} build: {len(ctx.data.players)} players, {len(ctx.histories)} histories -> {out}")
     print(f"Timings: {t}")
+    logo = json.loads((Path(out) / "public" / "meta.json").read_text()).get("logo")
+    print(f"Logo: {logo} copy -> {Path(out) / 'public' / 'logo.svg'}")
+
+
+def cmd_logo(args):
+    """Export the logo from Figma into the copy bundled with the package."""
+    import os
+
+    from .brand import BUNDLED, LOGO_FILE, LOGO_NODE, clean_svg, fetch_logo
+
+    token = os.environ.get("FIGMA_TOKEN", "").strip()
+    if not token:
+        raise SystemExit("Set FIGMA_TOKEN to a Figma personal access token that can read the logo file.")
+    svg = fetch_logo(token)
+    out = Path(args.out) if args.out else BUNDLED
+    old = clean_svg(out.read_text()) if out.exists() else None
+    out.write_text(svg, encoding="utf-8")
+    state = "unchanged" if old == svg else "updated"
+    print(f"Logo {state} from Figma file {LOGO_FILE} node {LOGO_NODE} -> {out}")
 
 
 def cmd_snapshot(args):
@@ -404,6 +424,10 @@ def main(argv=None):
     p = sub.add_parser("build", help="league-wide gameweek build: snapshot, projections, public JSON")
     p.add_argument("out_dir")
     p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("logo", help="export the logo from Figma into the bundled copy (needs FIGMA_TOKEN)")
+    p.add_argument("--out", help="write here instead of fpldevil/static/logo.svg")
+    p.set_defaults(func=cmd_logo)
 
     p = sub.add_parser("snapshot", help="save API data for offline / reproducible runs")
     p.add_argument("out_dir")

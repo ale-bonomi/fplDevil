@@ -130,6 +130,10 @@ python scripts/time_team.py builds/latest 1234567   # how long one team takes
 
 `public/meta.json` and `public/projections.json` are the files the website reads. The [Gameweek build](.github/workflows/gameweek-build.yml) workflow runs this every morning on GitHub Actions and keeps the output as an artifact.
 
+### Logo from Figma
+
+The logo lives in a Figma file (`fpldevil/brand.py` names the file and frame). With `FIGMA_TOKEN` set to a Figma personal access token that can read that file, `fpldevil build` and `fpldevil ui` export it as SVG, so an edit in Figma shows up on the next build or server restart. Without a token, or offline, they use the copy in `fpldevil/static/logo.svg`. Run `fpldevil logo` to refresh that copy, and add the token as the `FIGMA_TOKEN` repository secret for the Gameweek build.
+
 ## How it works
 
 ### 1. Points model (`projections.py`, `team_strength.py`)

@@ -33,6 +33,10 @@ jobs:
           cache: pip
       - run: pip install -e .
       - name: Build
+        env:
+          # Personal access token that can read the logo's Figma file. Without it the
+          # build uses the logo copy committed in fpldevil/static/logo.svg.
+          FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}
         run: fpldevil build build
       - name: Time one team against the build
         shell: bash  # sets pipefail, so a failure is not hidden by tee
