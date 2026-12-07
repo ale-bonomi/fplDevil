@@ -16,7 +16,7 @@ import pandas as pd
 
 from .config import POSITIONS
 
-DEFAULT_PATH = Path(__file__).resolve().parents[1] / "data" / "player_roles.json"
+DEFAULT_PATH = Path(__file__).resolve().parent / "resources" / "player_roles.json"
 
 ROLES = {
     "gk": "GK", "goalkeeper": "GK",

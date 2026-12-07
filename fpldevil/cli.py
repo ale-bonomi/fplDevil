@@ -23,6 +23,7 @@ import argparse
 import json
 import sys
 
+from . import __version__
 from .api import DEFAULT_CACHE, FPLClient
 from .channels import SUMMARY_PATH, build_outlooks, format_outlooks, load_summary
 from .concessions import format_summary, goal_rows, load_log, normalise_side, parse_scoreline, record_match
@@ -270,7 +271,8 @@ def cmd_matchups(args):
 def cmd_ui(args):
     serve(port=args.port, offline_dir=args.offline, history_top=args.history_top,
           mode=args.mode, time_limit=args.time_limit if args.time_limit is not None else 45.0,
-          open_browser=not args.no_browser, team_id=args.team, build_dir=args.build)
+          open_browser=not args.no_browser, team_id=args.team, build_dir=args.build,
+          state_home=args.data_dir)
 
 
 def cmd_build(args):
@@ -310,6 +312,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fpldevil", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--offline", help="read API responses from a snapshot directory")
+    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def team_args(p):
@@ -358,7 +361,7 @@ def main(argv=None):
     p = sub.add_parser("channels", help="shot-side matchups for your squad and transfer targets")
     team_args(p)
     p.add_argument("--horizon", type=int, default=3, help="gameweeks ahead (default 3)")
-    p.add_argument("--file", help="shot summary JSON (default: data/epl_shot_zones_summary_2026_27.json)")
+    p.add_argument("--file", help="shot summary JSON (default: the bundled fpldevil/resources copy)")
     p.set_defaults(func=cmd_channels)
 
     p = sub.add_parser("chips", help="season-long chip calendar")
@@ -378,7 +381,7 @@ def main(argv=None):
     p.add_argument("role", nargs="?", help='specific role, e.g. "right back" or RW')
     p.add_argument("--unset", action="store_true", help="only players who still have no specific role")
     p.add_argument("--role-filter", help="only players with this role")
-    p.add_argument("--file", help="JSON file (default: data/player_roles.json)")
+    p.add_argument("--file", help="JSON file (default: the bundled fpldevil/resources copy)")
     p.set_defaults(func=cmd_roles)
 
     p = sub.add_parser("fixtures", help="form-based fixture difficulty for the coming weeks")
@@ -387,7 +390,7 @@ def main(argv=None):
 
     p = sub.add_parser("matchups", help="who last week's starters face, by role")
     p.add_argument("--gw", type=int, help="gameweek (default: the next one)")
-    p.add_argument("--file", help="roles JSON (default: data/player_roles.json)")
+    p.add_argument("--file", help="roles JSON (default: the bundled fpldevil/resources copy)")
     p.set_defaults(func=cmd_matchups)
 
     p = sub.add_parser("ui", help="open this week's team sheet in the browser")
@@ -399,6 +402,8 @@ def main(argv=None):
     p.add_argument("--history-top", type=int, default=150)
     p.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
     p.add_argument("--build", help="reuse a gameweek build directory from 'fpldevil build'")
+    p.add_argument("--data-dir", help="where your team, plans and chip picks are saved "
+                                      "(default: ~/.fpldevil, or $FPLDEVIL_HOME)")
     p.set_defaults(func=cmd_ui)
 
     p = sub.add_parser("build", help="league-wide gameweek build: snapshot, projections, public JSON")

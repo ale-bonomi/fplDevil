@@ -19,7 +19,7 @@ from .data import GameData
 from .projections import _expected_floor_div, _prob_at_least, player_rates
 from .roles import _fold
 
-SUMMARY_PATH = Path(__file__).resolve().parents[1] / "data" / "epl_shot_zones_summary_2026_27.json"
+SUMMARY_PATH = Path(__file__).resolve().parent / "resources" / "epl_shot_zones_summary_2026_27.json"
 
 # FPL short names that differ from the shot-map abbreviations.
 TO_SHOT_TEAM = {"MCI": "MNC", "MUN": "MAN"}

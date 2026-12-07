@@ -29,10 +29,13 @@ from .context import GameContext, TeamClient, load_context
 from .data import GameData, load_game_data
 from .leagues import build_leagues, entry_leagues
 from .projections import project
+from .state import StateError, StateStore
 from .transfer_plans import market_rows, rate_plan
 from .week import build_week
 
 PAGE = Path(__file__).with_name("static") / "index.html"
+STATE_MARKER = "<!--fpldevil-state-->"
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 ROUTES = ("/api/week", "/api/leagues/list", "/api/leagues", "/api/analytics",
           "/api/chips", "/api/market", "/api/plan/rate")
 LIVE_CHECK_S = 5 * 60       # how often a build is compared with the live bootstrap
@@ -108,8 +111,27 @@ class TeamCache:
         return keep
 
 
+def host_name(header: str) -> str:
+    """``127.0.0.1:8765`` -> ``127.0.0.1``; ``[::1]:8765`` -> ``[::1]``."""
+    header = header.strip().lower()
+    if header.startswith("["):
+        return header.split("]", 1)[0] + "]"
+    return header.rsplit(":", 1)[0]
+
+
+def render_page(store: StateStore | None) -> bytes:
+    """The page, with the saved settings embedded so it can read them before it first draws."""
+    html = PAGE.read_text(encoding="utf-8")
+    if store is not None:
+        seed = json.dumps(store.snapshot()).replace("</", "<\\/")
+        html = html.replace(STATE_MARKER,
+                            f'<script id="fpldevil-state" type="application/json">{seed}</script>', 1)
+    return html.encode("utf-8")
+
+
 def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limit: float,
-                 build_dir: str | None = None, ctx: GameContext | None = None):
+                 build_dir: str | None = None, ctx: GameContext | None = None,
+                 store: StateStore | None = None):
     live = LiveContext(ctx, offline_dir)
     cache = TeamCache()
 
@@ -154,10 +176,46 @@ def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limi
             if self.path.split("?", 1)[0] not in ("/", "/index.html"):
                 self._send(404, b"Not found", "text/plain; charset=utf-8")
                 return
-            self._send(200, PAGE.read_text(encoding="utf-8").encode("utf-8"), "text/html; charset=utf-8")
+            self._send(200, render_page(store), "text/html; charset=utf-8")
+
+        def _local_request(self) -> bool:
+            """Only this computer's own page may change saved settings: the Host must be a
+            loopback name (stops DNS rebinding) and the body JSON (a cross-site form cannot send
+            that without a CORS preflight, which this server never answers)."""
+            host = host_name(self.headers.get("Host") or "")
+            ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            return host in LOCAL_HOSTS and ctype == "application/json"
+
+        def _save_state(self):
+            if store is None:
+                self._send(404, b"Not found", "text/plain; charset=utf-8")
+                return
+            if not self._local_request():
+                self._send(403, json.dumps({"error": "Settings can only be saved from this computer."}).encode(),
+                           "application/json")
+                return
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                raw = json.loads(self.rfile.read(length) or b"{}")
+                changes = raw["changes"]
+                if not isinstance(changes, dict):
+                    raise TypeError
+                store.update(changes)
+            except (ValueError, KeyError, TypeError) as exc:
+                msg = str(exc) if isinstance(exc, StateError) else "Send {\"changes\": {key: value}}."
+                self._send(400, json.dumps({"error": msg}).encode(), "application/json")
+                return
+            except OSError as exc:
+                self._send(500, json.dumps({"error": f"Could not write {store.path}: {exc}"}).encode(),
+                           "application/json")
+                return
+            self._send(200, b'{"ok": true}', "application/json")
 
         def do_POST(self):
             route = self.path.split("?", 1)[0]
+            if route == "/api/state":
+                self._save_state()
+                return
             if route not in ROUTES:
                 self._send(404, b"Not found", "text/plain; charset=utf-8")
                 return
@@ -211,19 +269,22 @@ def make_handler(offline_dir: str | None, history_top: int, mode: str, time_limi
 
 def serve(port: int = 8765, offline_dir: str | None = None, *, history_top: int = 150,
           mode: str = "short", time_limit: float = 45.0, open_browser: bool = True,
-          team_id: int | None = None, build_dir: str | None = None) -> None:
+          team_id: int | None = None, build_dir: str | None = None,
+          state_home: str | None = None) -> None:
     if not PAGE.exists():
         raise SystemExit(f"Missing {PAGE}")
     ctx = None
     if build_dir:
         ctx = load_context(build_dir)
         print(f"Loaded the GW{ctx.gw} build from {build_dir} ({len(ctx.histories)} player histories)")
+    store = StateStore(state_home)
     server = ThreadingHTTPServer(("127.0.0.1", port),
-                                 make_handler(offline_dir, history_top, mode, time_limit, build_dir, ctx))
+                                 make_handler(offline_dir, history_top, mode, time_limit, build_dir, ctx, store))
     url = f"http://127.0.0.1:{port}/"
     if team_id:
         url += f"?team={int(team_id)}"
     print(f"This week: {url}")
+    print(f"Your team, plans and chip picks are saved in {store.path}")
     print("Ctrl-C to stop. Concession logs, roles and snapshots stay on the command line.")
     if open_browser:
         webbrowser.open(url)
