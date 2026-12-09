@@ -2322,7 +2322,7 @@ $("draft-reset").addEventListener("click", () => {
 
 async function ratePlan(plan) {
   const L = draftLedgerFor(plan);
-  return teamPost("/api/plan/rate", { team_id: teamId(), squad: L.squad, bank: L.bank, transfers: plan.moves.length });
+  return teamPost("/api/plan/rate", { team_id: teamId(), squad: L.squad, bank: L.bank, transfers: (plan.moves || []).length });
 }
 function draftLedgerFor(plan) {
   const saved = tp.draft;
@@ -2357,7 +2357,7 @@ $("draft-save").addEventListener("click", async () => {
 
 function moveText(plan) {
   const all = byId();
-  return plan.moves.map((m) => `<span class="out">${esc((all.get(m.out) || { name: `#${m.out}` }).name)}</span> → <span class="in">${esc((all.get(m.in) || { name: m.in ? `#${m.in}` : "?" }).name)}</span>`).join("<br>");
+  return (plan.moves || []).map((m) => `<span class="out">${esc((all.get(m.out) || { name: `#${m.out}` }).name)}</span> → <span class="in">${esc((all.get(m.in) || { name: m.in ? `#${m.in}` : "?" }).name)}</span>`).join("<br>");
 }
 function planRow(p, base, archived) {
   const r = p.result || {};
@@ -2401,7 +2401,7 @@ document.querySelectorAll("#plans-table, #archive-table").forEach((table) => tab
     plans = plans.filter((p) => p.id !== id);
   } else if (b.dataset.planEdit) {
     const owned = new Set(state.week.squad.players.map((p) => p.id));
-    tp.draft = { id: plan.id, name: plan.name, moves: plan.moves.filter((m) => owned.has(m.out)).map((m) => ({ ...m })) };
+    tp.draft = { id: plan.id, name: plan.name, moves: (plan.moves || []).filter((m) => owned.has(m.out)).map((m) => ({ ...m })) };
     tp.selling = null;
     renderDraft();
     renderMarket();
