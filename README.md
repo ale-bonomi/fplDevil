@@ -253,7 +253,6 @@ Each chip you still hold is then assigned to a week by exhaustive search within 
 - **FPL API** (`fantasy.premierleague.com/api`): players, prices, fixtures, your squad and transfer history, live gameweek data. Fetched at run time and cached.
 - **Shot maps**: `data/epl_shot_zones_2026_27.json` and its summary in `fpldevil/resources/` are built from StrikerAPI shot maps.
 - **Squad positions**: `data/premier_league_senior_squad_positions_2026_27.json` lists players from the Premier League's registered 2026/27 squad lists. The tactical role for each player is an editorial call, not an official position.
-<!-- TODO before merging: name the source and terms for data/player_stats_2026_27.json and data/player_performance_2026_27.json -->
 
 ## Assumptions and limitations
 
