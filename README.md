@@ -12,7 +12,7 @@ Give it your FPL team ID and it will:
 ```
 $ fpldevil plan 1234567
 
-Team: Bonomi FC  |  bank £0.4m  |  FT 2  |  chips: wildcard(GW14-19), freehit(GW14-19), ...
+Team: Example FC  |  bank £0.4m  |  FT 2  |  chips: wildcard(GW14-19), freehit(GW14-19), ...
 
 === GW14: what to do now ===
   OUT Player A (ABC MID £7.5)  ->  IN Player B (XYZ MID £8.0)   (+1.4 xPts this week, +5.4 later)  XYZ(H) 2
@@ -231,6 +231,13 @@ A 6-week horizon is too short to place chips, so every remaining gameweek is sco
 | Wildcard | gap between your squad and the best squad over the next 6 GWs, minus what ~1 FT/week would recover |
 
 Each chip you still hold is then assigned to a week by exhaustive search within its window, with one chip per week and WC→BB synergy. Each week is scored against the squad the short-term plan will own then. Chips the optimizer plays inside its horizon are pinned. The calendar flags blank/double gameweeks, unscheduled (postponed) fixtures that will create future doubles, and first-half chips about to expire.
+
+## Data sources
+
+- **FPL API** (`fantasy.premierleague.com/api`): players, prices, fixtures, your squad and transfer history, live gameweek data. Fetched at run time and cached.
+- **Shot maps**: `data/epl_shot_zones_2026_27.json` and its summary in `fpldevil/resources/` are built from StrikerAPI shot maps.
+- **Squad positions**: `data/premier_league_senior_squad_positions_2026_27.json` lists players from the Premier League's registered 2026/27 squad lists. The tactical role for each player is an editorial call, not an official position.
+<!-- TODO before merging: name the source and terms for data/player_stats_2026_27.json and data/player_performance_2026_27.json -->
 
 ## Assumptions and limitations
 
