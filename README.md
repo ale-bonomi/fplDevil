@@ -2,37 +2,26 @@
 
 Expected-points model, transfer optimizer and chip planner for **Fantasy Premier League** (2026/27 rules).
 
-Give it your FPL team ID and it will:
+<!-- Screenshots: save them in docs/screenshots/ and uncomment the lines below.
+![fplDevil Home: next six gameweeks for your team](docs/screenshots/home.png)
+-->
+
+Type in your FPL team ID and it opens a site on your own computer that plans your transfers, captain and chips. **It never asks for your FPL password**: it only reads the public data anyone can see for your team ID, and everything it saves stays on your machine.
+
+What it does:
 
 1. **Project points** for every player in every remaining gameweek from live FPL data (xG, xA, minutes, defensive contributions, saves, bonus, fixture difficulty, injuries, blanks and doubles).
 2. **Recommend this week's moves**: transfers (or roll), hits, captain/vice, starting XI and bench order.
 3. **Plan the next N gameweeks** with an exact mixed-integer optimizer: free-transfer banking (max 5), −4 hits, selling prices, budget, 3-per-club, formations.
 4. **Time your chips**, both short and long term: Wildcard, Free Hit, Bench Boost and Triple Captain, across both chip sets (first set expires at the GW19 deadline).
 
-```
-$ fpldevil plan 1234567
+<!-- More screenshots, uncomment when added:
+| Transfers with payback curves | Chip strategies | Leagues and archnemesis |
+|---|---|---|
+| ![Transfers](docs/screenshots/transfers.png) | ![Chips](docs/screenshots/chips.png) | ![Leagues](docs/screenshots/leagues.png) |
+-->
 
-Team: Example FC  |  bank £0.4m  |  FT 2  |  chips: wildcard(GW14-19), freehit(GW14-19), ...
-
-=== GW14: what to do now ===
-  OUT Player A (ABC MID £7.5)  ->  IN Player B (XYZ MID £8.0)   (+1.4 xPts this week, +5.4 later)  XYZ(H) 2
-  Captain: ...   Vice: ...
-  Starting XI: ...
-  Bench (order): ...
-
-=== Rolling plan (re-run every week; later weeks are provisional) ===
-  GW14: FT 2, Player A -> Player B | C: ... | xPts 58.1
-  GW15: FT 2, roll | ...
-  GW16 [Free Hit]: ...
-
-=== Season chip calendar (long-term) ===
-      doubles blanks tc_player tc_gain bb_gain bb_gain_after_wc fh_gain wc_gain
-GW14 ...
-Suggested chip timing:
-  Free Hit        GW16   (window GW14-19)
-  Triple Captain  GW25   (window GW20-38)
-  ...
-```
+Setup takes a couple of minutes: see Quick start below.
 
 ## Quick start (beta)
 
@@ -96,6 +85,33 @@ pip install -e ".[dev]"
 Python 3.10+. Dependencies are only `numpy`, `pandas`, `scipy` (its bundled HiGHS solver does the optimisation) and `requests`.
 
 ## Usage
+
+Everything the site does is also available from the command line. A sample run:
+
+```
+$ fpldevil plan 1234567
+
+Team: Example FC  |  bank £0.4m  |  FT 2  |  chips: wildcard(GW14-19), freehit(GW14-19), ...
+
+=== GW14: what to do now ===
+  OUT Player A (ABC MID £7.5)  ->  IN Player B (XYZ MID £8.0)   (+1.4 xPts this week, +5.4 later)  XYZ(H) 2
+  Captain: ...   Vice: ...
+  Starting XI: ...
+  Bench (order): ...
+
+=== Rolling plan (re-run every week; later weeks are provisional) ===
+  GW14: FT 2, Player A -> Player B | C: ... | xPts 58.1
+  GW15: FT 2, roll | ...
+  GW16 [Free Hit]: ...
+
+=== Season chip calendar (long-term) ===
+      doubles blanks tc_player tc_gain bb_gain bb_gain_after_wc fh_gain wc_gain
+GW14 ...
+Suggested chip timing:
+  Free Hit        GW16   (window GW14-19)
+  Triple Captain  GW25   (window GW20-38)
+  ...
+```
 
 Your team ID is the number in the URL of your FPL "Points" page: `fantasy.premierleague.com/entry/<ID>/event/14`.
 

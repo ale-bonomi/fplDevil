@@ -79,7 +79,7 @@ def test_page_names_the_jobs():
                  "Moves for your strategy", "Captain quadrant", "Captain ladder", "Gap race",
                  "Rival watch", "Threats you don't own", "League template", "Attacker vs defense",
                  "Full league table", "Projected table", "League pulse", "Squads side by side",
-                 "Correct your squad", "Early subs",
+                 "Update your squad", "Early subs",
                  "Your matchups", "League matchups", "Best three", "Worst three", "Defenders",
                  "Midfielders and forwards", "Who they face", "Transfers in hindsight", "Captain misses"):
         assert text in page, text
