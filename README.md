@@ -2,9 +2,7 @@
 
 Expected-points model, transfer optimizer and chip planner for **Fantasy Premier League** (2026/27 rules).
 
-<!-- Screenshots: save them in docs/screenshots/ and uncomment the lines below.
-![fplDevil Home: next six gameweeks for your team](docs/screenshots/home.png)
--->
+![fplDevil Home: next six gameweeks for your team, this week's orders and differentials](docs/screenshots/home.png)
 
 Type in your FPL team ID and it opens a site on your own computer that plans your transfers, captain and chips. **It never asks for your FPL password**: it only reads the public data anyone can see for your team ID, and everything it saves stays on your machine.
 
@@ -15,11 +13,11 @@ What it does:
 3. **Plan the next N gameweeks** with an exact mixed-integer optimizer: free-transfer banking (max 5), −4 hits, selling prices, budget, 3-per-club, formations.
 4. **Time your chips**, both short and long term: Wildcard, Free Hit, Bench Boost and Triple Captain, across both chip sets (first set expires at the GW19 deadline).
 
-<!-- More screenshots, uncomment when added:
-| Transfers with payback curves | Chip strategies | Leagues and archnemesis |
+| Transfers with payback curves | Chip strategies | League gap race |
 |---|---|---|
-| ![Transfers](docs/screenshots/transfers.png) | ![Chips](docs/screenshots/chips.png) | ![Leagues](docs/screenshots/leagues.png) |
--->
+| ![Transfers page: payback curve for a ranked transfer](docs/screenshots/transfers.png) | ![Chips page: three chip strategies across the season](docs/screenshots/chips.png) | ![Leagues page: projected lead over each rival](docs/screenshots/leagues.png) |
+
+<sub>Rival, manager and league names in the screenshots are replaced with placeholders.</sub>
 
 Setup takes a couple of minutes: see Quick start below.
 
