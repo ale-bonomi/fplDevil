@@ -4,6 +4,11 @@ The FPL feed only knows goalkeeper, defender, midfielder and forward. The role
 is the more specific job: right back, left centre-back, defensive midfielder,
 right mid, and so on. Names and clubs are refreshed from FPL. A role you have
 already set is kept.
+
+fplDevil ships a roster in ``resources/player_roles.json``. Your own changes
+(``roles set``, ``roles sync``, ``roles import``) are saved to
+``~/.fpldevil/roles.json``, only the rows that differ from the shipped roster,
+so upgrading fplDevil keeps them and still brings in its newer roster.
 """
 from __future__ import annotations
 
@@ -15,8 +20,15 @@ from pathlib import Path
 import pandas as pd
 
 from .config import POSITIONS
+from . import state
 
-DEFAULT_PATH = Path(__file__).resolve().parent / "resources" / "player_roles.json"
+BUNDLED_PATH = Path(__file__).resolve().parent / "resources" / "player_roles.json"
+DEFAULT_PATH = BUNDLED_PATH   # kept for older imports; the bundled roster is read-only
+
+
+def user_path() -> Path:
+    """Where your own role changes are saved."""
+    return state.home() / "roles.json"
 
 ROLES = {
     "gk": "GK", "goalkeeper": "GK",
@@ -52,22 +64,42 @@ def normalise_role(text: str) -> str:
     return ROLES[key]
 
 
-def load_roles(path: Path | str = DEFAULT_PATH) -> dict:
-    path = Path(path)
+def _read(path: Path) -> dict:
     if not path.exists():
         return {"players": {}}
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     data.setdefault("players", {})
     return data
 
 
-def save_roles(data: dict, path: Path | str = DEFAULT_PATH) -> None:
+def load_roles(path: Path | str | None = None) -> dict:
+    """The roster. With no path: the shipped roster with your saved changes on top."""
+    if path is not None:
+        return _read(Path(path))
+    data = _read(BUNDLED_PATH)
+    mine = _read(user_path())["players"]
+    for pid, row in mine.items():
+        base = data["players"].get(pid, {})
+        merged = {**base, **row}
+        if not row.get("role"):
+            merged["role"] = base.get("role")
+        data["players"][pid] = merged
+    return data
+
+
+def save_roles(data: dict, path: Path | str | None = None) -> None:
+    """Write the roster. With no path, only rows that differ from the shipped roster are saved."""
+    if path is None:
+        bundled = _read(BUNDLED_PATH)["players"]
+        changed = {pid: row for pid, row in data["players"].items() if bundled.get(pid) != row}
+        data = {"players": changed}
+        path = user_path()
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def sync_players(players: pd.DataFrame, teams: pd.DataFrame, path: Path | str = DEFAULT_PATH) -> tuple[int, int]:
+def sync_players(players: pd.DataFrame, teams: pd.DataFrame, path: Path | str | None = None) -> tuple[int, int]:
     """Refresh names and clubs from FPL. Returns (added, kept_roles)."""
     data = load_roles(path)
     book = data["players"]
@@ -137,7 +169,7 @@ def _match_one(name: str, club: str, by_team: dict) -> tuple[str, dict] | None:
     return None
 
 
-def import_squad_positions(source: Path | str, path: Path | str = DEFAULT_PATH) -> tuple[int, list[str]]:
+def import_squad_positions(source: Path | str, path: Path | str | None = None) -> tuple[int, list[str]]:
     """Copy specific roles from a squad list onto the FPL roster. Unmatched names are returned."""
     incoming = json.loads(Path(source).read_text())
     data = load_roles(path)
@@ -172,7 +204,7 @@ def find_players(data: dict, query: str) -> list[tuple[str, dict]]:
     return hits
 
 
-def set_role(query: str, role: str, path: Path | str = DEFAULT_PATH) -> tuple[str, dict]:
+def set_role(query: str, role: str, path: Path | str | None = None) -> tuple[str, dict]:
     data = load_roles(path)
     hits = find_players(data, query)
     if not hits:

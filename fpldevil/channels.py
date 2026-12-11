@@ -18,11 +18,7 @@ from .config import DEF, ModelParams, Scoring
 from .data import GameData
 from .projections import _expected_floor_div, _prob_at_least, player_rates
 from .roles import _fold
-
-SUMMARY_PATH = Path(__file__).resolve().parent / "resources" / "epl_shot_zones_summary_2026_27.json"
-
-# FPL short names that differ from the shot-map abbreviations.
-TO_SHOT_TEAM = {"MCI": "MNC", "MUN": "MAN"}
+from .shotmaps import shot_team
 
 MIN_SIDE = 0.8
 TARGET_SIDE = 1.0
@@ -78,12 +74,9 @@ class Outlook:
         return sum(1 for w in self.weeks if w.open)
 
 
-def load_summary(path: Path | str = SUMMARY_PATH) -> dict:
+def load_summary(path: Path | str) -> dict:
+    """A shot summary saved as JSON (``fpldevil channels --file``)."""
     return json.loads(Path(path).read_text())
-
-
-def shot_team(short_name: str) -> str:
-    return TO_SHOT_TEAM.get(short_name, short_name)
 
 
 def typical_flank(summary: dict) -> float:

@@ -11,7 +11,8 @@ from __future__ import annotations
 import pandas as pd
 
 from .api import FPLClient
-from .channels import SUMMARY_PATH, _display_team, _side_text, build_outlooks, load_summary, week_board
+from . import shotmaps
+from .channels import _display_team, _side_text, build_outlooks, week_board
 from .config import CHIP_NAMES, PlannerParams, apply_plan_mode
 from .data import GameData, load_game_data
 from .horizon import build_horizon, horizon_gws, move_weeks
@@ -267,14 +268,13 @@ def _outlook_row(summary: dict, outlook) -> dict:
     }
 
 
-def _channels(data: GameData, owned: list[int], gw: int) -> dict | None:
+def _channels(data: GameData, owned: list[int], gw: int, summary: dict | None) -> dict | None:
     """Your shot sides and the transfer targets over the next three gameweeks."""
-    if not SUMMARY_PATH.exists():
+    if not summary:
         return None
     gws = [g for g in data.remaining_gws if int(g) >= int(gw)][:3]
     if not gws:
         return None
-    summary = load_summary()
     squad, targets, typical = build_outlooks(data, summary, owned, gws)
     return {
         "from": summary.get("from"),
@@ -330,11 +330,12 @@ def _blank_board() -> dict:
     return {"attack": {"best": [], "worst": []}, "defense": {"best": [], "worst": []}}
 
 
-def _matchups(data: GameData, owned: list[int], gw: int, ratings=None, roles: dict | None = None) -> dict:
-    if not SUMMARY_PATH.exists():
+def _matchups(data: GameData, owned: list[int], gw: int, ratings=None, roles: dict | None = None,
+              summary: dict | None = None) -> dict:
+    if not summary:
         return {"typical": None, "from": None, "to": None,
                 "owned": _blank_board(), "league": _blank_board()}
-    return week_board(data, load_summary(), owned, gw, ratings=ratings, roles=roles)
+    return week_board(data, summary, owned, gw, ratings=ratings, roles=roles)
 
 
 def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
@@ -351,6 +352,7 @@ def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
     public = load_manager_team(client, data, int(team_id))
     team = apply_override(public, data, override)
     roles = load_roles()
+    shots = shotmaps.current_summary(data, refresh=not getattr(client, "offline_dir", None))
     gw = data.next_gw
     if ctx is not None:
         histories, proj = ctx.histories, ctx.proj
@@ -439,8 +441,9 @@ def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
         "injuries": injuries,
         "rating": rating,
         "horizon": horizon,
-        "matchups": _matchups(data, team.players, gw, proj.ratings, roles),
-        "channels": _channels(data, team.players, gw),
+        "matchups": _matchups(data, team.players, gw, proj.ratings, roles, shots),
+        "channels": _channels(data, team.players, gw, shots),
+        "shots": shotmaps.status(),
         "faces": _faces(data, histories, order, gw, roles),
         "minutes_watch": minutes_watch,
         "override": override_summary(team, public, override, data),

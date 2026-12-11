@@ -4724,6 +4724,34 @@
       "team": "SUN",
       "fpl_pos": "MID",
       "role": null
+    },
+    "676": {
+      "name": "George Pickford",
+      "web_name": "G. Pickford",
+      "team": "EVE",
+      "fpl_pos": "GKP",
+      "role": "GK"
+    },
+    "678": {
+      "name": "Luke Chambers",
+      "web_name": "Chambers",
+      "team": "LIV",
+      "fpl_pos": "DEF",
+      "role": null
+    },
+    "679": {
+      "name": "Grady McDonnell",
+      "web_name": "McDonnell",
+      "team": "NFO",
+      "fpl_pos": "MID",
+      "role": null
+    },
+    "677": {
+      "name": "Jenson Jones",
+      "web_name": "Jones",
+      "team": "SUN",
+      "fpl_pos": "DEF",
+      "role": null
     }
   }
 }
