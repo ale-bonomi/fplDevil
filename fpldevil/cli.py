@@ -5,6 +5,7 @@
     fpldevil lineup   <team_id> [--horizon 6]
     fpldevil rate     <team_id> [--horizon 5]
     fpldevil channels <team_id> [--horizon 3]
+    fpldevil shots    setup | update | status   (shot data from your own StrikerAPI key)
     fpldevil chips    <team_id>
     fpldevil concede  "Hull City 2-0 Brighton" --side left --side center
     fpldevil roles sync
@@ -26,7 +27,9 @@ from pathlib import Path
 
 from . import __version__
 from .api import DEFAULT_CACHE, FPLClient
-from .channels import SUMMARY_PATH, build_outlooks, format_outlooks, load_summary
+from . import shotmaps
+from .state import use_home
+from .channels import build_outlooks, format_outlooks, load_summary
 from .concessions import format_summary, goal_rows, load_log, normalise_side, parse_scoreline, record_match
 from .chips import chip_calendar
 from .config import MODE_LABELS, PlannerParams, apply_plan_mode
@@ -39,7 +42,7 @@ from .report import (
     chip_report, fixture_difficulty_table, format_sheet, plan_report, plan_to_dict,
     projections_table, team_rating_report, week_sheet,
 )
-from .roles import DEFAULT_PATH, format_roles, import_squad_positions, load_roles, set_role, sync_players
+from .roles import user_path as roles_user_path, format_roles, import_squad_positions, load_roles, set_role, sync_players
 from .squad import load_manager_team, load_squad_file
 from .web import serve
 from .team_strength import fit_team_ratings
@@ -224,13 +227,14 @@ def cmd_concede(args):
 
 
 def cmd_roles(args):
-    path = args.file or DEFAULT_PATH
+    path = args.file or None
+    shown = args.file or roles_user_path()
     if args.action == "sync":
         client = _client(args)
         data = load_game_data(client)
         added, kept = sync_players(data.players, data.teams, path)
         book = load_roles(path)
-        print(f"Added {added} players, kept {kept} roles. {len(book['players'])} in {path}")
+        print(f"Added {added} players, kept {kept} roles. {len(book['players'])} players; changes saved in {shown}")
         return
     if args.action == "set":
         pid, row = set_role(args.player, args.role, path)
@@ -238,7 +242,7 @@ def cmd_roles(args):
         return
     if args.action == "import":
         applied, unmatched = import_squad_positions(args.player, path)
-        print(f"Set {applied} roles in {path}")
+        print(f"Set {applied} roles; saved in {shown}")
         if unmatched:
             print(f"{len(unmatched)} names were not in the FPL list:")
             for line in unmatched:
@@ -251,10 +255,77 @@ def cmd_channels(args):
     client = _client(args)
     data = load_game_data(client)
     team = _team(client, data, args)
-    summary = load_summary(args.file or SUMMARY_PATH)
+    summary = load_summary(args.file) if args.file else shotmaps.current_summary(data, refresh=not args.offline)
+    if summary is None:
+        raise SystemExit(NO_SHOTS)
     gws = data.remaining_gws[:args.horizon]
     squad, targets, typical = build_outlooks(data, summary, team.players, gws)
     print(format_outlooks(summary, squad, targets, gws, typical))
+
+
+NO_SHOTS = ("No shot data on this computer yet. Shot sides come from StrikerAPI, which fplDevil can't ship.\n"
+            f"Get a free key at {shotmaps.SIGNUP_URL}, then run: fpldevil shots setup")
+
+
+def _confirm(prompt: str, assume_yes: bool) -> bool:
+    if assume_yes:
+        return True
+    try:
+        return input(f"{prompt} [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
+def _fetch_shots(args, key: str) -> None:
+    client = _client(args)
+    data = load_game_data(client)
+    first = not shotmaps.ShotCache.load().shots
+    if first:
+        clubs = len(shotmaps.team_codes(data))
+        cost = clubs * shotmaps.SHOT_MAP_CREDITS
+        print(f"First fetch: this season's shots for {clubs} clubs, one call each, about {cost} StrikerAPI credits.")
+        if not _confirm("Go ahead?", args.yes):
+            print("Nothing fetched.")
+            return
+    print("Fetching shot maps...", flush=True)
+    try:
+        res = shotmaps.update(shotmaps.StrikerClient(key), shotmaps.team_codes(data),
+                              fixture_opponent=shotmaps.fpl_opponent_lookup(data))
+    except shotmaps.StrikerError as exc:
+        raise SystemExit(str(exc))
+    cache = shotmaps.ShotCache.load()
+    if res.first_fetch or res.new_games:
+        print(f"Saved {res.new_shots} new shots from {res.new_games} matches ({res.credits} credits).")
+    else:
+        print(f"No new finished matches ({res.credits} credits to check).")
+    print(f"Shots now run to {cache.last_date}, {len({s['game_id'] for s in cache.shots})} matches, "
+          f"in {shotmaps.cache_path()}")
+
+
+def cmd_shots(args):
+    use_home(args.data_dir)
+    if args.action == "status":
+        st = shotmaps.status()
+        key = "set" if st["has_key"] else f"not set (get one free at {shotmaps.SIGNUP_URL})"
+        print(f"StrikerAPI key: {key}")
+        if st["matches"]:
+            print(f"Shots: {st['matches']} matches, up to {st['to']}, last fetched {st['fetched_at']}")
+        else:
+            print("Shots: none fetched yet")
+        return
+    if args.action == "setup":
+        import getpass
+        print(f"fplDevil reads shot sides from StrikerAPI. A free account ({shotmaps.SIGNUP_URL}) gives "
+              "500 credits a month,\nenough for the first fetch (about 200) and every gameweek after (about 100).")
+        key = getpass.getpass("Paste your StrikerAPI key (it won't show): ").strip()
+        if not key:
+            raise SystemExit("No key given.")
+        path = shotmaps.save_key(key)
+        print(f"Saved the key to {path} (readable only by you).")
+    key = shotmaps.read_key()
+    if not key:
+        raise SystemExit(NO_SHOTS)
+    _fetch_shots(args, key)
 
 
 def cmd_matchups(args):
@@ -266,10 +337,11 @@ def cmd_matchups(args):
     ids = list(data.players.index[data.players["team"].isin(teams)])
     print(f"Checking who started the previous match for {len(ids)} players...", flush=True)
     histories = fetch_histories(client, data, ids)
-    print(format_matchups(data, load_roles(args.file) if args.file else load_roles(), histories, gw))
+    print(format_matchups(data, load_roles(args.file), histories, gw))
 
 
 def cmd_ui(args):
+    use_home(args.data_dir)
     serve(port=args.port, offline_dir=args.offline, history_top=args.history_top,
           mode=args.mode, time_limit=args.time_limit if args.time_limit is not None else 45.0,
           open_browser=not args.no_browser, team_id=args.team, build_dir=args.build,
@@ -381,8 +453,15 @@ def main(argv=None):
     p = sub.add_parser("channels", help="shot-side matchups for your squad and transfer targets")
     team_args(p)
     p.add_argument("--horizon", type=int, default=3, help="gameweeks ahead (default 3)")
-    p.add_argument("--file", help="shot summary JSON (default: the bundled fpldevil/resources copy)")
+    p.add_argument("--file", help="shot summary JSON (default: built from the shots you fetched)")
     p.set_defaults(func=cmd_channels)
+
+    p = sub.add_parser("shots", help="fetch shot maps with your own StrikerAPI key (for shot sides)")
+    p.add_argument("action", choices=["setup", "update", "status"],
+                   help="setup: save your key and fetch; update: fetch new matches; status: what is saved")
+    p.add_argument("--yes", action="store_true", help="don't ask before the first, larger fetch")
+    p.add_argument("--data-dir", help="where the key and shots are kept (default: ~/.fpldevil, or $FPLDEVIL_HOME)")
+    p.set_defaults(func=cmd_shots)
 
     p = sub.add_parser("chips", help="season-long chip calendar")
     team_args(p)
@@ -401,7 +480,7 @@ def main(argv=None):
     p.add_argument("role", nargs="?", help='specific role, e.g. "right back" or RW')
     p.add_argument("--unset", action="store_true", help="only players who still have no specific role")
     p.add_argument("--role-filter", help="only players with this role")
-    p.add_argument("--file", help="JSON file (default: the bundled fpldevil/resources copy)")
+    p.add_argument("--file", help="roles JSON to use instead (default: the shipped roster plus your changes in ~/.fpldevil/roles.json)")
     p.set_defaults(func=cmd_roles)
 
     p = sub.add_parser("fixtures", help="form-based fixture difficulty for the coming weeks")
@@ -410,7 +489,7 @@ def main(argv=None):
 
     p = sub.add_parser("matchups", help="who last week's starters face, by role")
     p.add_argument("--gw", type=int, help="gameweek (default: the next one)")
-    p.add_argument("--file", help="roles JSON (default: the bundled fpldevil/resources copy)")
+    p.add_argument("--file", help="roles JSON (default: the shipped roster plus your changes in ~/.fpldevil/roles.json)")
     p.set_defaults(func=cmd_matchups)
 
     p = sub.add_parser("ui", help="open this week's team sheet in the browser")

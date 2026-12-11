@@ -71,3 +71,38 @@ def test_unknown_role_is_rejected(tmp_path):
     with pytest.raises(ValueError, match="Unknown role"):
         set_role("Salah", "libero", path)
     assert "Salah" in format_roles(load_roles(path))
+
+
+def test_changes_go_to_your_own_file_not_the_shipped_roster(tmp_path, monkeypatch):
+    from fpldevil import roles
+
+    shipped = tmp_path / "shipped.json"
+    shipped.write_text(json.dumps({"players": {
+        "328": {"name": "Mohamed Salah", "web_name": "Salah", "team": "LIV", "fpl_pos": "MID", "role": "RW"},
+        "10": {"name": "Gabriel dos Santos", "web_name": "Gabriel", "team": "ARS", "fpl_pos": "DEF", "role": None},
+    }}))
+    before = shipped.read_text()
+    monkeypatch.setattr(roles, "BUNDLED_PATH", shipped)
+
+    set_role("10", "left centre back", None)
+    assert shipped.read_text() == before
+    mine = json.loads(roles.user_path().read_text())["players"]
+    assert list(mine) == ["10"] and mine["10"]["role"] == "LCB"     # only what you changed
+
+    book = load_roles()["players"]
+    assert book["10"]["role"] == "LCB" and book["328"]["role"] == "RW"
+
+
+def test_a_newer_shipped_role_reaches_players_you_never_set(tmp_path, monkeypatch):
+    from fpldevil import roles
+
+    shipped = tmp_path / "shipped.json"
+    row = {"name": "Gabriel dos Santos", "web_name": "Gabriel", "team": "ARS", "fpl_pos": "DEF", "role": None}
+    shipped.write_text(json.dumps({"players": {"10": row}}))
+    monkeypatch.setattr(roles, "BUNDLED_PATH", shipped)
+    # a sync moved him in your copy, but you never gave him a role
+    roles.user_path().parent.mkdir(parents=True, exist_ok=True)
+    roles.user_path().write_text(json.dumps({"players": {"10": {**row, "team": "CHE"}}}))
+    shipped.write_text(json.dumps({"players": {"10": {**row, "role": "LCB"}}}))   # the next release
+    got = load_roles()["players"]["10"]
+    assert got["role"] == "LCB" and got["team"] == "CHE"

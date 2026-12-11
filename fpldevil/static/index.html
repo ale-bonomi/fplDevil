@@ -706,6 +706,9 @@
       <p class="page-note" data-empty>Load your team to see how your players match up against the defenses they face.</p>
       <p class="lede">Every number here compares a player with the part of the opposing defense he actually meets: attackers with the side of the pitch they shoot from, defenders with the attack coming down their side. Green is a favourable matchup for your player, red an unfavourable one.</p>
       <div data-body hidden class="view">
+        <section class="card" id="shots-note" hidden><div class="ch"><h2 id="shots-title">Shot sides need a StrikerAPI key</h2></div>
+          <p class="lede" id="shots-text"></p>
+        </section>
         <section class="card" id="flanks" hidden><div class="ch"><h2>Attacker vs defense, week by week</h2><span id="flanks-sub"></span></div>
           <div class="scroll"><table class="heat" id="flank-table"></table></div>
           <p class="lede" id="flanks-lede"></p>
@@ -1840,6 +1843,28 @@ document.querySelectorAll(".board").forEach((panel) => {
   });
 });
 
+// Shot sides come from StrikerAPI with the user's own key; say why they're missing or old.
+function renderShotsNote(sh) {
+  const box = $("shots-note");
+  const run = (cmd) => `<code>${cmd}</code>`;
+  let title = "", text = "";
+  if (sh.state === "no_key") {
+    title = "Shot sides need a StrikerAPI key";
+    text = `Which side each attacker shoots from, and which side each defense leaks, comes from StrikerAPI shot maps. fplDevil can't ship that data, so it fetches it with your own key. Make a free account at <a href="https://strikerapi.com/signup" target="_blank" rel="noopener">strikerapi.com</a>, then run ${run("fpldevil shots setup")} in a terminal and reload this page.`;
+  } else if (sh.state === "no_data") {
+    title = "No shot maps fetched yet";
+    text = `Your StrikerAPI key is saved. Run ${run("fpldevil shots update")} in a terminal to fetch this season's shots, then reload this page.`;
+  } else if (sh.error) {
+    title = "Shot maps could not be updated";
+    text = `${esc(sh.error)} The matchups below use shots up to ${esc(sh.to || "")}.`;
+  }
+  box.hidden = !title;
+  if (title) {
+    $("shots-title").textContent = title;
+    $("shots-text").innerHTML = text;
+  }
+}
+
 function renderIntel() {
   const w = state.week, board = w.matchups || {};
   const owned = board.owned || {}, league = board.league || {};
@@ -1871,6 +1896,7 @@ function renderIntel() {
     showDeck(key, 0);
   });
   $("in-eyebrow").textContent = `Intel · GW${w.gw}`;
+  renderShotsNote(w.shots || {});
   // flanks matrix
   const ch = w.channels;
   if (ch && ((ch.squad || []).length || (ch.targets || []).length)) {

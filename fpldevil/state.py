@@ -13,6 +13,18 @@ import threading
 from pathlib import Path
 
 DEFAULT_HOME = Path(os.environ.get("FPLDEVIL_HOME") or Path.home() / ".fpldevil")
+_home: Path | None = None
+
+
+def use_home(path: Path | str | None) -> None:
+    """Keep everything fplDevil saves under this folder (``--data-dir``); None goes back to the default."""
+    global _home
+    _home = Path(path) if path else None
+
+
+def home() -> Path:
+    """The folder fplDevil saves to: ``--data-dir`` if given, else $FPLDEVIL_HOME, else ~/.fpldevil."""
+    return _home or DEFAULT_HOME
 KEY_PREFIX = "fpldevil-"
 MAX_KEY = 200
 MAX_VALUE = 1_000_000       # one key's value, in characters
@@ -26,8 +38,8 @@ class StateError(ValueError):
 class StateStore:
     """A small key/value store backed by one JSON file, written atomically."""
 
-    def __init__(self, home: Path | str | None = None):
-        self.path = Path(home or DEFAULT_HOME) / "state.json"
+    def __init__(self, home_dir: Path | str | None = None):
+        self.path = Path(home_dir or home()) / "state.json"
         self.lock = threading.Lock()
         self.items: dict[str, str] = self._read()
 

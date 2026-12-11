@@ -61,6 +61,19 @@ uv tool upgrade fpldevil
 
 To install a specific release instead of the latest code, add `@<tag>` to the URL, for example `git+https://github.com/ale-bonomi/fplDevil.git@v0.1.0`. `fpldevil --version` says which one you have. Already use [pipx](https://pipx.pypa.io)? `pipx install git+https://github.com/ale-bonomi/fplDevil.git` works too, with Python 3.10 or newer.
 
+### Optional: shot sides (free StrikerAPI key)
+
+The Intel page can show which side each attacker shoots from and which side each defense leaks. That comes from [StrikerAPI](https://strikerapi.com/data/premier-league-shot-data) shot maps, which fplDevil can't ship, so it fetches them with your own key. Everything else works without one.
+
+1. Make a free account at [strikerapi.com](https://strikerapi.com/signup) (no card) and create an API key on its dashboard.
+2. Run this and paste the key when it asks:
+
+   ```bash
+   fpldevil shots setup
+   ```
+
+The free plan gives 500 credits a month. The first fetch costs about 200 (one call for each club's season so far). After that the site fetches only matches that have finished since, about 100 credits a gameweek, and spends nothing when there's nothing new. `fpldevil shots status` says what you have, and `fpldevil shots update` fetches by hand.
+
 Found a bug or have an idea? [Open an issue](https://github.com/ale-bonomi/fplDevil/issues).
 
 ### Where your data lives
@@ -68,6 +81,8 @@ Found a bug or have an idea? [Open an issue](https://github.com/ale-bonomi/fplDe
 Everything stays on your own computer:
 
 - `~/.fpldevil/state.json` holds what the site remembers: your team ID, saved transfer plans, chip picks, the leagues you read, your archnemesis, and any squad correction you made on Home (transfers, bank or free transfers FPL does not show until the deadline). It's plain JSON, so you can back it up or copy it to another computer. Use `fpldevil ui --data-dir <folder>` or set `FPLDEVIL_HOME` to keep it somewhere else.
+- `~/.fpldevil/roles.json` holds any specific roles you set with `fpldevil roles`. Only your changes are saved there; the rest comes with fplDevil.
+- `~/.fpldevil/strikerapi.key` and `~/.fpldevil/shots/` hold your StrikerAPI key (readable only by you) and the shot maps fetched with it, if you set that up. The `STRIKERAPI_API_KEY` environment variable works instead of the key file.
 - `~/.cache/fpldevil` caches responses from the FPL site. It's safe to delete.
 
 Plans saved by an older version in your browser are copied into `state.json` the first time you open the new version.
@@ -144,13 +159,16 @@ fpldevil rate 1234567
 fpldevil rate 1234567 --horizon 5
 
 # Where your players shoot, and targets with two or more open flanks in the next 3 weeks.
+# Needs shot maps from your own StrikerAPI key (see "Optional: shot sides" above).
+fpldevil shots setup      # save the key and fetch this season's shots
+fpldevil shots update     # fetch matches finished since
 fpldevil channels 1234567
 
 # Which side of the goal a team conceded. Left is the conceding team's left.
 fpldevil concede "Hull City 2-0 Brighton" --side left --side center
 fpldevil concede --show
 
-# Specific roles. Names come from FPL; the role is one you set.
+# Specific roles. Names come from FPL; the role is one you set. Changes are saved in ~/.fpldevil/roles.json.
 fpldevil roles sync
 fpldevil roles import squad_positions.json
 fpldevil roles set Salah "right winger"
@@ -249,8 +267,9 @@ Each chip you still hold is then assigned to a week by exhaustive search within 
 ## Data sources
 
 - **FPL API** (`fantasy.premierleague.com/api`): players, prices, fixtures, your squad and transfer history, live gameweek data. Fetched at run time and cached.
-- **Shot maps**: `data/epl_shot_zones_2026_27.json` and its summary in `fpldevil/resources/` are built from StrikerAPI shot maps.
+- **Shot maps**: [StrikerAPI](https://strikerapi.com/data/premier-league-shot-data), fetched by each user with their own key and kept on their own computer. StrikerAPI's [terms](https://strikerapi.com/terms) don't allow passing its data on as a file, so none is included here.
 - **Squad positions**: `data/premier_league_senior_squad_positions_2026_27.json` lists players from the Premier League's registered 2026/27 squad lists. The tactical role for each player is an editorial call, not an official position.
+- **Backtests** (`scripts/backtest_*.py`, not part of the app): past seasons' gameweek data from [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) and results from [football-data.co.uk](https://www.football-data.co.uk). Downloaded when the scripts run; nothing is stored in this repository.
 
 ## Assumptions and limitations
 
@@ -281,6 +300,7 @@ Layout:
 fpldevil/
   api.py            FPL API client, disk cache, offline snapshots
   state.py          what the site remembers (team, plans, chip picks), saved to ~/.fpldevil
+  shotmaps.py       StrikerAPI shot maps with your own key: fetch, keep locally, summarise by side
   context.py        gameweek build: league-wide data and projections, computed once
   data.py           raw JSON -> pandas tables
   team_strength.py  Poisson + xG team ratings
