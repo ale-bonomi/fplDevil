@@ -26,7 +26,10 @@ import pandas as pd
 from .api import FPLClient
 from .data import GameData, load_game_data
 from .projections import fetch_histories, project, quick_candidates
-from .horizon import squad_weeks
+from . import timing
+from .config import PlannerParams, apply_plan_mode
+from .horizon import fixture_run, move_weeks, squad_weeks
+from .optimizer import rank_transfers
 from .nemesis import build_nemesis
 from .override import apply_override
 from .report import _fixture_for, week_sheet
@@ -218,9 +221,6 @@ def build_leagues(client: FPLClient, team_id: int, league_ids: list[int] | None 
     for pid in sheet.lineup:
         your_mult[int(pid)] = 2 if pid == sheet.captain else 1
 
-    def score(pid: int) -> float:
-        return tilted(float(xh.get(pid, 0.0)), share.get(pid, 0.0), strategy)
-
     def fixtures(pid: int) -> list[dict]:
         return [{"gw": int(g), "text": _fixture_for(data, proj, pid, int(g)),
                  "xpts": round(float(proj.ev.at[pid, g]), 1)} for g in gws]
@@ -259,29 +259,37 @@ def build_leagues(client: FPLClient, team_id: int, league_ids: list[int] | None 
         out_club = int(data.players.loc[out, "team"])
         return club_count.get(club, 0) - (1 if out_club == club else 0) < 3
 
+    # The same squad-level ranking as Schemes (what each move adds to your best XI
+    # plus captain, discounted week by week), on expected points tilted by how many
+    # rivals start each player. On Medium the tilt is zero, so the two pages agree.
+    factor = pd.Series({int(pid): 1.0 + TILT[strategy] * (share.get(int(pid), 0.0) - 0.5)
+                        for pid in proj.ev.index})
+    tilted_ev = proj.ev[gws].mul(factor, axis=0) if gws else proj.ev.iloc[:, :0]
+    pp = PlannerParams(allow_chips=False)
+    apply_plan_mode(pp, "short", len(data.remaining_gws))
+    try:
+        ranked = rank_transfers(tilted_ev, data.players, owned, team.bank, team.free_transfers,
+                                team.selling_price, pp, n=60)
+    except Exception as exc:  # noqa: BLE001
+        ranked = []
+        notes.append(f"Strategy moves could not be ranked: {exc}")
+    games = timing.deadline_games(data, offline=bool(getattr(client, "offline_dir", None)))
     moves = []
-    candidates = [pid for pid in data.players.index
-                  if int(pid) not in your_mult and _available(data, int(pid)) and float(xh.get(pid, 0.0)) > 0]
-    candidates.sort(key=lambda pid: -score(int(pid)))
-    seen_out: set[int] = set()
-    for pid in candidates[:200]:
-        pid = int(pid)
-        pos = str(data.players.loc[pid, "pos"])
-        price = float(data.players.loc[pid, "price"])
-        best = None
-        for out in owned:
-            if str(data.players.loc[out, "pos"]) != pos:
-                continue
-            if price > budget_for(out) + 1e-9 or not club_ok(pid, out):
-                continue
-            gain = score(pid) - score(out)
-            if gain > 0 and (best is None or gain > best[1]):
-                best = (out, gain)
-        if best is None or best[0] in seen_out:
+    for move in ranked:
+        if move.net <= 0:
+            break
+        if float(xh.get(move.in_id, 0.0)) <= float(xh.get(move.out_id, 0.0)):
+            continue  # cheap check before the exact one below
+        weeks = move_weeks(data, proj, owned, move.out_id, move.in_id, gws)
+        points = sum(w["gain"] for w in weeks)
+        if points <= 0:
+            # The tilt may favour a differential, but never one that costs you points.
             continue
-        seen_out.add(best[0])
-        moves.append({"in": describe(pid), "out": describe(best[0]), "gain": round(best[1], 1),
-                      "points": round(float(xh.get(pid, 0.0)) - float(xh.get(best[0], 0.0)), 1)})
+        moves.append({"in": {**describe(int(move.in_id)), "run": fixture_run(data, proj, int(move.in_id), gws)},
+                      "out": {**describe(int(move.out_id)), "run": fixture_run(data, proj, int(move.out_id), gws)},
+                      "gain": round(float(move.net), 1), "hits": int(move.hits),
+                      "points": round(points, 1),
+                      "timing": timing.transfer_timing(data, int(move.out_id), int(move.in_id), games)})
         if len(moves) == 5:
             break
 

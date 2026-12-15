@@ -35,8 +35,9 @@ def test_build_leagues_reads_rivals_and_suggests_moves(tmp_path):
     for move in safe["moves"]:
         assert move["out"]["owned"] and not move["in"]["owned"]
         assert move["in"]["pos"] == move["out"]["pos"]
-        assert move["gain"] > 0
-        assert move["in"]["fixtures"]
+        assert move["gain"] > 0 and move["points"] > 0
+        assert move["in"]["fixtures"] and move["in"]["run"] and move["out"]["run"]
+        assert move["timing"]["when"] in {"early", "late", "any"}
     bold = build_leagues(client, ENTRY_ID, [501], strategy="aggressive", history_top=0)
     if safe["moves"] and bold["moves"]:
         assert (sum(m["in"]["share"] for m in safe["moves"]) / len(safe["moves"])
@@ -110,3 +111,18 @@ def test_build_leagues_with_far_nemesis(tmp_path):
     assert near["nemesis"]["gap"] == -3
     mine = build_leagues(client, ENTRY_ID, [501], history_top=0, nemesis=ENTRY_ID)
     assert mine["nemesis"] is None and any("own team" in n for n in mine["notes"])
+
+
+def test_medium_strategy_ranks_like_schemes(tmp_path):
+    from fpldevil.week import build_week
+
+    client = FPLClient(offline_dir=generate(tmp_path))
+    league = build_leagues(client, ENTRY_ID, [501], strategy="medium", horizon=6, history_top=0)
+    week = build_week(client, ENTRY_ID, history_top=0)
+    schemes = week["transfers"]["moves"]
+    if schemes:
+        top = league["moves"][0]
+        assert (top["out"]["id"], top["in"]["id"]) == (schemes[0]["out_id"], schemes[0]["in_id"])
+    for move in schemes:
+        assert move["timing"]["tag"]
+        assert len(move["in_fixtures"]) == len(move["weeks"])
