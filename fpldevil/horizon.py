@@ -103,6 +103,25 @@ def move_weeks(data: GameData, proj, squad: list[int], out_id: int, in_id: int, 
     return rows
 
 
+def fixture_run(data: GameData, proj, pid: int, gws: list[int]) -> list[dict]:
+    """A player's next fixtures: opponent, FPL difficulty (1-5) and expected points per week."""
+    club = int(data.players.loc[pid, "team"])
+    fx = data.fixtures
+    rows = []
+    for g in gws:
+        games = fx[(fx["event"] == g) & ((fx["team_h"] == club) | (fx["team_a"] == club))]
+        opp = []
+        for _, f in games.iterrows():
+            home = int(f["team_h"]) == club
+            other = int(f["team_a"] if home else f["team_h"])
+            col = "team_h_difficulty" if home else "team_a_difficulty"
+            fdr = int(f[col]) if col in f and not pd.isna(f[col]) else 3
+            opp.append({"opp": _short(data, other), "venue": "H" if home else "A", "fdr": fdr})
+        xp = float(proj.ev.at[pid, g]) if g in proj.ev.columns else 0.0
+        rows.append({"gw": int(g), "fixtures": opp, "xpts": round(xp, 1)})
+    return rows
+
+
 def build_horizon(data: GameData, proj, squad: list[int], lineup: list[int], bench: list[int],
                   gws: list[int], *, rating: dict | None = None, per_pos: int = 3) -> dict:
     """The six-week view: your 15, the best targets you don't own, and fixtures by club."""

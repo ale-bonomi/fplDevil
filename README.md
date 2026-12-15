@@ -268,6 +268,7 @@ Each chip you still hold is then assigned to a week by exhaustive search within 
 
 - **FPL API** (`fantasy.premierleague.com/api`): players, prices, fixtures, your squad and transfer history, live gameweek data. Fetched at run time and cached.
 - **Shot maps**: [StrikerAPI](https://strikerapi.com/data/premier-league-shot-data), fetched by each user with their own key and kept on their own computer. StrikerAPI's [terms](https://strikerapi.com/terms) don't allow passing its data on as a file, so none is included here.
+- **Cup and European fixtures**: ESPN's public scoreboard (`site.api.espn.com`), read for the League Cup, FA Cup, Champions League, Europa League and Conference League between now and the deadline, so transfer advice can say to wait until after a midweek game. If it can't be read, the advice says so.
 - **Squad positions**: `data/premier_league_senior_squad_positions_2026_27.json` lists players from the Premier League's registered 2026/27 squad lists. The tactical role for each player is an editorial call, not an official position.
 - **Backtests** (`scripts/backtest_*.py`, not part of the app): past seasons' gameweek data from [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) and results from [football-data.co.uk](https://www.football-data.co.uk). Downloaded when the scripts run; nothing is stored in this repository.
 
@@ -277,7 +278,8 @@ Each chip you still hold is then assigned to a week by exhaustive search within 
 - A Wildcard or Free Hit keeps the free transfers you already had. It does not grant the usual extra one (`PlannerParams.ft_accrue_on_chip` turns that bonus back on).
 - One-off FPL top-ups (e.g. extra FTs granted mid-season) aren't detected: use `--ft`.
 - Second-half Bench Boost / Triple Captain picks are provisional until cup rounds fix the double gameweeks.
-- No price-change modelling, no ownership/rank (effective ownership) considerations, no set-piece/penalty-taker overrides yet.
+- Price changes are not modelled in the budget. Transfer timing reads FPL's own progress-to-next-price-change fields (`price_change_percent`, `price_change_projections`) to say "buy early" or "sell early"; those fields are undocumented, so treat the advice as a hint.
+- No ownership/rank (effective ownership) considerations, no set-piece/penalty-taker overrides yet.
 - Projections are expectations, not certainties. Treat the output as a strong second opinion.
 
 ## Ideas / roadmap
@@ -306,6 +308,7 @@ fpldevil/
   team_strength.py  Poisson + xG team ratings
   projections.py    minutes, per-90 rates, fixture-adjusted expected points
   squad.py          load a manager's squad, selling prices, FTs, chips
+  timing.py         when to make a transfer: price rises and falls, cup or European games before the deadline
   optimizer.py      multi-GW MILP (transfers, captaincy, WC/BB/TC, Free Hit scenarios)
   chips.py          season-long chip calendar
   report.py, cli.py output and command line

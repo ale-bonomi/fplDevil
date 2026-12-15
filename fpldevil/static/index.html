@@ -105,6 +105,11 @@
   .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
   .home-cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+  a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+  .fx-run { display: inline-flex; gap: 3px; flex-wrap: wrap; vertical-align: middle; }
+  .fx-run span { padding: 1px 5px; border-radius: 4px; font-size: 11px; color: var(--text); }
+  .fx-line { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 4px 0; }
+  .tag.early { color: var(--gain); border-color: currentColor; background: transparent; }
   .g2 { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow 0.25s, border-color 0.25s; }
   .card:hover { border-color: #43303a; box-shadow: 0 18px 50px -26px var(--glow); }
@@ -438,6 +443,15 @@
               <ol class="orders" id="orders"></ol>
               <p class="note" id="notes" hidden></p>
             </section>
+            <section class="card"><div class="ch"><h2>Moves for your strategy</h2><span class="row-line"><span id="strat-sub">ownership in your league tilts the ranking</span><a class="btn sm" href="#schemes">Open Schemes</a></span></div>
+              <div class="row-line"><div class="seg" role="radiogroup" aria-label="Strategy" id="strategy">
+                <button type="button" role="radio" data-strategy="safe" aria-checked="false">Safe</button>
+                <button type="button" role="radio" data-strategy="medium" aria-checked="true">Medium</button>
+                <button type="button" role="radio" data-strategy="aggressive" aria-checked="false">Aggressive</button>
+              </div><span class="lede" id="strategy-note"></span></div>
+              <p class="note">Each move: his next fixtures, coloured green for easy and red for hard, against the player he replaces, then the points it adds. The tag says when to make it.</p>
+              <div id="league-moves"><p class="lede">Reading your league…</p></div>
+            </section>
             <section class="card"><div class="ch"><h2>Differentials</h2><span id="diff-sub">rivals who own each of your players</span></div>
               <div class="pips" id="pips"><p class="lede">Reading your league…</p></div>
               <p class="note">Each pip is a rival. Green means they don't own him, so his points only move you.</p>
@@ -488,22 +502,16 @@
             <label class="check"><input type="checkbox" id="hit" /> Take it as a −4 hit</label>
             <div class="fig" id="pay-fig" style="min-height:260px"></div>
             <p class="verdict" id="verdict"></p>
+            <div id="move-detail"></div>
           </section>
           <section class="card"><div class="ch"><h2>Ranked moves</h2><span>pick one to plot it · none are made for you</span></div>
+            <p class="note">Tags say when to move: <b>buy early</b> before his price rises, <b>sell early</b> before the player you sell drops, <b>wait for midweek</b> when his club plays a cup or European game before the deadline.</p>
             <div class="moves" id="moves"></div>
             <h3 style="margin-top:8px">Where points leak</h3>
             <p class="lede">Affordable same-position swaps that outscore a starter, per week.</p>
             <div id="leaks"></div>
           </section>
         </div>
-        <section class="card"><div class="ch"><h2>Moves for your strategy</h2><span id="strat-sub">ownership in your league tilts the ranking</span></div>
-          <div class="row-line"><div class="seg" role="radiogroup" aria-label="Strategy" id="strategy">
-            <button type="button" role="radio" data-strategy="safe" aria-checked="false">Safe</button>
-            <button type="button" role="radio" data-strategy="medium" aria-checked="true">Medium</button>
-            <button type="button" role="radio" data-strategy="aggressive" aria-checked="false">Aggressive</button>
-          </div><span class="lede" id="strategy-note"></span></div>
-          <div id="league-moves"><p class="lede">Reading your league…</p></div>
-        </section>
       </div>
     </section>
 
@@ -635,7 +643,7 @@
       <p class="page-note" id="leagues-status" hidden></p>
       <div id="league-results" hidden class="view">
         <div class="g2">
-          <section class="card"><div class="ch"><h2>Gap race</h2><span>your projected lead over each rival, week by week</span></div>
+          <section class="card"><div class="ch"><h2>Gap race</h2><span>the zero line is you: rivals above it are ahead of you, rivals below it are behind</span></div>
             <div class="legend" id="race-legend"></div>
             <div class="fig" id="race-fig" style="min-height:280px"></div>
           </section>
@@ -1015,6 +1023,7 @@ function renderWarRoom() {
       const safe = (w.transfers.moves || []).find((m) => !m.minutes_flag || m.minutes_flag.kind === "rest");
       sub += `. Careful: ${mv.minutes_flag.text}${mv.minutes_flag.kind === "risk" && safe && safe !== mv ? ` Best move without that worry: ${safe.out} → ${safe.in}.` : ""}`;
     }
+    if (mv.timing && mv.timing.when !== "any") sub += `. ${mv.timing.text}`;
     orders.push([`${mv.out} out, ${mv.in} in`, sub, `<span class="mono gain">${signed(total)}</span>`]);
   } else {
     orders.push(["Roll the transfer", w.transfers.note || "No single move beats the squad you own.", ""]);
@@ -1044,6 +1053,7 @@ function renderWarRoom() {
     }).join("") : `<p class="lede">No rival squads read.</p>`;
   } else if (!state.leagues.running) {
     $("pips").innerHTML = `<p class="lede">Open <a href="#leagues">Leagues</a> and read a league to see who owns your players.</p>`;
+    $("league-moves").innerHTML = `<p class="lede">Open <a href="#leagues">Leagues</a> and read a league: the ranking leans on who your rivals own.</p>`;
   }
 
   // injuries
@@ -1125,6 +1135,15 @@ chart("rating-fig", (W, H) => {
 });
 
 // ========================================================= SCHEMES
+const fdrRun = (run) => `<span class="fx-run">${(run || []).map((r) => (r.fixtures.length
+  ? r.fixtures.map((f) => `<span style="background:${FDR[f.fdr] || FDR[3]}" title="GW${r.gw}: ${esc(f.opp)} ${f.venue === "A" ? "away" : "home"}, difficulty ${f.fdr} of 5, ${f1(r.xpts)} expected">${esc(f.opp)}${f.venue === "A" ? "·a" : ""}</span>`).join("")
+  : `<span style="background:var(--bg);color:var(--text-muted)" title="GW${r.gw}: no game">–</span>`)).join("")}</span>`;
+const timingTag = (t) => (!t || t.when === "any" ? "" : ` <span class="tag ${t.when === "early" ? "early" : "warn-tag"}" title="${esc(t.text)}">${esc(t.tag)}</span>`);
+function renderMoveDetail() {
+  const moves = (state.week.transfers || {}).moves || [];
+  const m = moves[state.move];
+  $("move-detail").innerHTML = m ? `<div class="fx-line"><span class="note">${esc(m.in)}</span>${fdrRun(m.in_fixtures)}<span class="note">${esc(m.out)}</span>${fdrRun(m.out_fixtures)}</div>${m.timing ? `<p class="${m.timing.when === "any" ? "note" : "news"}">${esc(m.timing.text)}</p>` : ""}` : "";
+}
 function renderSchemes() {
   const w = state.week, t = w.transfers || { moves: [] };
   const moves = t.moves || [];
@@ -1143,10 +1162,11 @@ function renderSchemes() {
   $("moves").innerHTML = moves.length ? moves.map((m, k) => {
     const total = sum(m.weeks.map((x) => x.gain));
     const mf = m.minutes_flag ? ` <span class="tag ${m.minutes_flag.kind === "rest" ? "warn-tag" : "threat"}" title="${esc(m.minutes_flag.text)}">${m.minutes_flag.kind === "rest" ? "rested?" : "subbed early"}</span>` : "";
-    return `<button type="button" class="pick-move" aria-pressed="${k === state.move}" data-k="${k}"><span class="t">${m.rank}</span><span><span class="out">${esc(m.out)}</span> → <span class="in">${esc(m.in)}</span>${mf} <span class="note">${esc(m.in_team)} ${esc(m.in_pos)} £${f1(m.in_price)}m · ${esc(m.fixture)}</span></span><span class="mono gain">${signed(total)}</span></button>`;
+    return `<button type="button" class="pick-move" aria-pressed="${k === state.move}" data-k="${k}"><span class="t">${m.rank}</span><span><span class="out">${esc(m.out)}</span> → <span class="in">${esc(m.in)}</span>${mf}${timingTag(m.timing)} <span class="note">${esc(m.in_team)} ${esc(m.in_pos)} £${f1(m.in_price)}m · ${esc(m.fixture)}</span></span><span class="mono gain">${signed(total)}</span></button>`;
   }).join("") : `<p class="lede">${esc(t.note || "Nothing to move. The plan is to roll the transfer.")}</p>`;
   const warned = moves.filter((m) => m.minutes_flag);
   if (warned.length) $("moves").insertAdjacentHTML("beforeend", warned.map((m) => `<p class="doubt-line"><b>${esc(m.in)}:</b> ${esc(m.minutes_flag.text)}</p>`).join(""));
+  renderMoveDetail();
   const leaks = (w.rating && w.rating.leaks) || [];
   $("leaks").innerHTML = leaks.length ? leaks.map((l) => `<div class="bar" style="grid-template-columns:1fr auto"><span><span class="out">${esc(l.out)}</span> → <span class="in">${esc(l.in)}</span> <span class="note">${esc(l.in_team)} £${f1(l.in_price)}m</span></span><span class="mono gain">${signed(l.gain)}</span></div>`).join("")
     : `<p class="lede">No affordable same-position replacement outscores a starter.</p>`;
@@ -1156,6 +1176,7 @@ $("moves").addEventListener("click", (event) => {
   if (!b) return;
   state.move = Number(b.dataset.k);
   document.querySelectorAll("#moves [data-k]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  renderMoveDetail();
   redraw();
 });
 $("hit").addEventListener("change", redraw);
@@ -1390,7 +1411,7 @@ function renderLeagues(data) {
   if (lead) {
     const end = projectedGap(lead);
     const now = data.team.total - lead.total;
-    $("lg-title").textContent = now >= 0 ? `You lead; ${lead.name} is ${-now} behind` : end >= 0 ? `You catch ${lead.name} by GW${data.to_gw}` : `${lead.name}'s lead goes from ${-now} to ${Math.round(-end)} by GW${data.to_gw}`;
+    $("lg-title").textContent = now >= 0 ? `You lead; ${lead.name} is ${now} behind` : end >= 0 ? `You catch ${lead.name} by GW${data.to_gw}` : `${lead.name}'s lead goes from ${-now} to ${Math.round(-end)} by GW${data.to_gw}`;
   } else {
     $("lg-title").textContent = "No rivals read";
   }
@@ -1425,8 +1446,8 @@ function renderLeagues(data) {
   $("strat-sub").textContent = `${data.strategy_label} strategy over ${spanText(data.from_gw, data.to_gw)}, within your bank and the three-per-club rule`;
   $("league-moves").innerHTML = moves.length ? moves.map((m, i) => {
     const own = Number(m.in.share) === 0 ? "no rival starts him" : `${pct(m.in.share)} of rivals start him`;
-    const fx = (m.in.fixtures || []).map((f) => `GW${f.gw} ${String(f.text).replace(/\s\d(?=,|$)/g, "")} ${f1(f.xpts)}`).join(" · ");
-    return `<div class="move"><p><strong>${i + 1}. <span class="out">${esc(m.out.name)}</span> → <span class="in">${esc(m.in.name)}</span></strong> <span class="note">${esc(m.in.team)} ${esc(m.in.pos)} £${f1(m.in.price)}m · ${own}</span></p><p class="news">${esc(fx)}</p><p class="gain mono">${signed(m.points)} expected${data.strategy === "medium" ? "" : ` · ${signed(m.gain)} on the ${esc(data.strategy_label.toLowerCase())} score`}</p></div>`;
+    const when = m.timing && m.timing.when !== "any" ? `<p class="news">${esc(m.timing.text)}</p>` : "";
+    return `<div class="move"><p><strong>${i + 1}. <span class="out">${esc(m.out.name)}</span> → <span class="in">${esc(m.in.name)}</span></strong>${timingTag(m.timing)} <span class="note">${esc(m.in.team)} ${esc(m.in.pos)} £${f1(m.in.price)}m · ${own}</span></p><div class="fx-line"><span class="note">in</span>${fdrRun(m.in.run)}<span class="note">out</span>${fdrRun(m.out.run)}</div>${when}<p class="gain mono">${signed(m.points)}${data.strategy === "medium" ? "" : ` · ${signed(m.gain)} on the ${esc(data.strategy_label.toLowerCase())} score`}</p></div>`;
   }).join("") : `<p class="lede">No affordable move beats the squad you own on this strategy.</p>`;
   renderNemesis(data);
   $("league-results").hidden = false;
@@ -1492,8 +1513,9 @@ chart("race-fig", (W, H) => {
   const gws = data.your_weeks.map((w) => w.gw);
   const series = raceRivals().map((r) => {
     const theirs = weeksFor(r.weeks, gws);
-    const c = [data.team.total - r.total];
-    data.your_weeks.forEach((w, i) => c.push(c.at(-1) + Number(w.xpts) - (theirs[i] ?? Number(w.xpts))));
+    // Their projected lead over you: above zero they're ahead, below it you are.
+    const c = [r.total - data.team.total];
+    data.your_weeks.forEach((w, i) => c.push(c.at(-1) + (theirs[i] ?? Number(w.xpts)) - Number(w.xpts)));
     return { r, c };
   });
   if (!series.length) return "";
@@ -1502,11 +1524,11 @@ chart("race-fig", (W, H) => {
   const L = 40, R = 16, T = 12, B = 26, n = gws.length;
   const x = (i) => L + (i * (W - L - R)) / n;
   const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
-  let s = `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${H - B - y(0)}" fill="rgba(255,77,109,.06)"/>`;
+  let s = `<rect x="${L}" y="${T}" width="${W - L - R}" height="${y(0) - T}" fill="rgba(255,77,109,.06)"/>`;
   s += ticks(lo, hi, 5).map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "#6a5878" : "#241e2b"}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v > 0 ? "+" : ""}${v}</text>`).join("");
-  s += `<text x="${W - R - 4}" y="${Math.min(H - B - 4, y(0) + 14)}" text-anchor="end">below the line, they're ahead</text>`;
+  s += `<text x="${W - R - 4}" y="${Math.max(T + 12, y(0) - 6)}" text-anchor="end">above the line, they're ahead</text>`;
   s += ["now", ...gws.map((g) => `GW${g}`)].map((t, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${t}</text>`).join("");
-  s += series.map(({ r, c }) => `<path d="${path(c.map((v, i) => [x(i), y(v)]))}" fill="none" stroke="${r.colour}" stroke-width="${isNemesis(r.id) ? 3.5 : 2}"/><circle cx="${x(n)}" cy="${y(c.at(-1))}" r="4" fill="${r.colour}"><title>${esc(r.name)}: ${whole(c.at(-1))}</title></circle>`).join("");
+  s += series.map(({ r, c }) => `<path d="${path(c.map((v, i) => [x(i), y(v)]))}" fill="none" stroke="${r.colour}" stroke-width="${isNemesis(r.id) ? 3.5 : 2}"/><circle cx="${x(n)}" cy="${y(c.at(-1))}" r="4" fill="${r.colour}"><title>${esc(r.name)}: ${Math.round(c.at(-1)) > 0 ? `${Math.round(c.at(-1))} ahead of you` : Math.round(c.at(-1)) < 0 ? `${-Math.round(c.at(-1))} behind you` : "level"}</title></circle>`).join("");
   return s;
 });
 
@@ -1653,7 +1675,7 @@ function odds(x) {
   if (v > 99.9) return "over 99.9%";
   return `${v.toFixed(v < 10 || v > 90 ? 1 : 0)}%`;
 }
-const lifted = (row, base) => (row.current || odds(row.chance) === odds(base) ? `${odds(row.chance)} to finish above them, no change` : `${odds(row.chance)} to finish above them, from ${odds(base)}`);
+const lifted = (row, base) => (row.current || odds(row.chance) === odds(base) ? `${odds(row.chance)}, no change` : `${odds(row.chance)}, from ${odds(base)}`);
 function renderNemesis(data) {
   const n = data.nemesis, panel = $("nemesis-panel");
   if (!n) { panel.hidden = true; $("duel-charts").hidden = true; $("duel-squads").hidden = true; return; }
@@ -1678,11 +1700,10 @@ function renderNemesis(data) {
   const form = (rows) => rows.map((r) => r.points).join(" · ") || "none";
   const chips = (list) => (list.length ? list.join(", ") : "none");
   const role = (m) => (m === 2 ? "captain him" : m === 1 ? "start him" : "don't start him");
-  const weapon = (p, side) => `<div class="move"><p><strong>${esc(p.name)}</strong> <span class="note">${esc(p.team)} ${esc(p.pos)}</span></p><p class="news">${side === "theirs" ? `They ${role(p.theirs_mult)}, you ${role(p.yours_mult)}` : `You ${role(p.yours_mult)}, they ${role(p.theirs_mult)}`} · ${f1(p.xpts)} expected</p><p class="gain mono">${signed(p.edge)} on the margin</p></div>`;
+  const weapon = (p, side) => `<div class="move"><p><strong>${esc(p.name)}</strong> <span class="note">${esc(p.team)} ${esc(p.pos)}</span></p><p class="news">${side === "theirs" ? `They ${role(p.theirs_mult)}, you ${role(p.yours_mult)}` : `You ${role(p.yours_mult)}, they ${role(p.theirs_mult)}`} · ${f1(p.xpts)} expected</p><p class="${Number(p.edge) < 0 ? "threat" : "gain"} mono">${signed(p.edge)}</p></div>`;
   const moves = n.moves.length ? n.moves.map((m, i) => {
-    const why = m.covers ? `They start ${esc(m.in.name)}, so his points stop counting against you.` : `They don't start ${esc(m.in.name)}: every point he scores is gained on them.`;
     const tag = m.covers ? `<span class="tag cover">covers them</span>` : `<span class="tag threat">differential</span>`;
-    return `<div class="move"><p><strong>${i + 1}. <span class="out">${esc(m.out.name)}</span> → <span class="in">${esc(m.in.name)}</span></strong> ${tag}</p><p class="news">${why}${m.drops_cover ? ` ${esc(m.out.name)} is in their team too, so you give up that cover.` : ""}</p><p class="gain">${lifted(m, n.chance)} · ${signed(m.margin)} on them</p></div>`;
+    return `<div class="move"><p><strong>${i + 1}. <span class="out">${esc(m.out.name)}</span> → <span class="in">${esc(m.in.name)}</span></strong> ${tag}</p>${m.drops_cover ? `<p class="news">${esc(m.out.name)} is in their team too, so you give up that cover.</p>` : ""}<p class="gain">${lifted(m, n.chance)} · ${signed(m.margin)} on them</p></div>`;
   }).join("") : `<p class="lede">No affordable swap of a starter raises your chance against them. Hold.</p>`;
   const captains = n.captains.length ? n.captains.map((c) => {
     const theirs = c.theirs_mult === 2 ? "they captained him last week" : c.theirs_mult === 1 ? "they start him too" : "they don't start him";
@@ -1704,10 +1725,10 @@ function renderNemesis(data) {
     </dl>
     ${n.flagged.length ? `<p class="doubt-line">Weak spot: they start ${n.flagged.map((p) => esc(p.name)).join(", ")}, flagged in the FPL news.</p>` : ""}
     <div class="duel-grid">
-      <div><h3>Moves to beat them</h3>${moves}</div>
-      <div><h3>Captain to beat them</h3>${captains}</div>
-      <div><h3>Their weapons</h3>${n.their_weapons.map((p) => weapon(p, "theirs")).join("") || `<p class="lede">None. You own every player they lean on.</p>`}</div>
-      <div><h3>Your weapons</h3>${n.your_weapons.map((p) => weapon(p, "yours")).join("") || `<p class="lede">None yet. Your team mirrors theirs.</p>`}</div>
+      <div><h3>Moves to beat them</h3><p class="note">A differential is a player they don't start: every point he scores is gained on them. A cover is one they start, so his points stop counting against you. Each shows your chance to finish above them after the move.</p>${moves}</div>
+      <div><h3>Captain to beat them</h3><p class="note">Your chance to finish above them with each captain.</p>${captains}</div>
+      <div><h3>Their weapons</h3><p class="note">Players who swing the margin their way, and by how much.</p>${n.their_weapons.map((p) => weapon(p, "theirs")).join("") || `<p class="lede">None. You own every player they lean on.</p>`}</div>
+      <div><h3>Your weapons</h3><p class="note">Players who swing the margin your way, and by how much.</p>${n.your_weapons.map((p) => weapon(p, "yours")).join("") || `<p class="lede">None yet. Your team mirrors theirs.</p>`}</div>
     </div>`;
   panel.hidden = false;
   // week by week ahead
@@ -1769,6 +1790,10 @@ function matchScale(owned, league, typical) {
   });
   return scale;
 }
+const MATCH_KEY = {
+  attack: "Each card: the side he shoots from and the flank he runs at, the xG that flank gives up a game, and his team's share of chances against its usual.",
+  defense: "Each card: the side he guards, the xG the opponent creates a game down it, then points against his typical week, split into defensive contributions (defcon) and clean sheet (CS).",
+};
 function matchRow(m, markYours) {
   const value = matchValue(m, boards.typical);
   const strength = Math.min(1, Math.abs(value) / (boards.scale[m.kind] || 1));
@@ -1776,10 +1801,10 @@ function matchRow(m, markYours) {
   const note = m.note ? `<p class="doubt-line">${esc(m.note)}</p>` : "";
   const open = `<article class="match ${value >= 0 ? "good" : "bad"}" style="--t:${strength.toFixed(2)}">`;
   if (m.kind === "defense") {
-    return `${open}${who}<p class="news">guards the ${esc(m.channel)} side against ${esc(m.opponent)} (${esc(m.venue)})</p><p>${esc(m.opponent)} create ${Number(m.faced).toFixed(2)} xG a game down that side</p><p class="gain">${signed(m.score)} points vs his typical week · defensive actions ${signed(m.defcon)}, clean sheet ${signed(m.sheet)}</p>${note}</article>`;
+    return `${open}${who}<p class="news">${esc(m.channel)} side vs ${esc(m.opponent)} (${esc(m.venue)}) · ${Number(m.faced).toFixed(2)} xG</p><p class="gain">${signed(m.score)} · defcon ${signed(m.defcon)}, CS ${signed(m.sheet)}</p>${note}</article>`;
   }
   const conceded = m.conceded == null ? m.score : m.conceded;
-  return `${open}${who}<p class="news">shoots ${esc(m.shoots)}, so he runs at ${esc(m.opponent)}'s ${esc(m.channel)} (${esc(m.venue)})</p><p class="gain">that defender's side gives up ${f1(conceded)} xG a game${m.weight == null ? "" : ` · his team expects ${Number(m.weight).toFixed(2)}× its usual share of chances`}${m.open ? " · favourable" : ""}</p>${note}</article>`;
+  return `${open}${who}<p class="news">shoots ${esc(m.shoots)} → ${esc(m.opponent)}'s ${esc(m.channel)} (${esc(m.venue)})</p><p class="gain">${f1(conceded)} xG${m.weight == null ? "" : ` · ${Number(m.weight).toFixed(2)}× chances`}${m.open ? " · favourable" : ""}</p>${note}</article>`;
 }
 function deckHtml(key) {
   const box = boards[key], panel = $(`${key}-panel`);
@@ -1787,7 +1812,7 @@ function deckHtml(key) {
   const rows = (box[group] || {})[side] || [];
   const note = box.notes[group] ? `<p class="lede">${esc(box.notes[group])}</p>` : "";
   const list = rows.length ? `<div class="match-row">${rows.map((row) => matchRow(row, box.mark)).join("")}</div>` : `<p class="lede">${esc(box.empty[group][side])}</p>`;
-  return `<h3>${GROUP_NAMES[group]} · ${box.titles[side]}</h3>${note}${list}`;
+  return `<h3>${GROUP_NAMES[group]} · ${box.titles[side]}</h3><p class="note">${MATCH_KEY[group]}</p>${note}${list}`;
 }
 function showDeck(key, dir) {
   const deck = $(`${key}-deck`);

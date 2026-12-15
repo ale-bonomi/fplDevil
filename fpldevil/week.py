@@ -11,11 +11,11 @@ from __future__ import annotations
 import pandas as pd
 
 from .api import FPLClient
-from . import shotmaps
+from . import shotmaps, timing
 from .channels import _display_team, _side_text, build_outlooks, week_board
 from .config import CHIP_NAMES, PlannerParams, apply_plan_mode
 from .data import GameData, load_game_data
-from .horizon import build_horizon, horizon_gws, move_weeks
+from .horizon import build_horizon, fixture_run, horizon_gws, move_weeks
 from .matchups import opponents_for, started_last_match
 from .minutes_watch import minutes_flags
 from .override import apply_override, override_summary
@@ -164,7 +164,7 @@ def _player(data: GameData, proj, pid: int, gw: int, ref: pd.Timestamp, roles: d
 
 
 def _watch(data, proj, ranked, team: ManagerTeam, gw: int, horizon: list[int] | None = None,
-           flags: dict | None = None) -> dict:
+           flags: dict | None = None, games: dict | None = None) -> dict:
     moves = []
     for move in ranked:
         inn = data.players.loc[move.in_id]
@@ -185,6 +185,9 @@ def _watch(data, proj, ranked, team: ManagerTeam, gw: int, horizon: list[int] | 
             "fixture": _fixture_for(data, proj, move.in_id, gw),
             "weeks": move_weeks(data, proj, team.players, move.out_id, move.in_id, horizon or [gw]),
             "minutes_flag": (flags or {}).get(int(move.in_id)),
+            "timing": timing.transfer_timing(data, int(move.out_id), int(move.in_id), games),
+            "out_fixtures": fixture_run(data, proj, int(move.out_id), horizon or [gw]),
+            "in_fixtures": fixture_run(data, proj, int(move.in_id), horizon or [gw]),
         })
     return {
         "moves": moves,
@@ -401,7 +404,8 @@ def build_week(client: FPLClient, team_id: int, *, history_top: int = 150,
                                 team.free_transfers, team.selling_price, pp)
         in_ids = [int(m.in_id) for m in ranked]
         flags = minutes_flags(data, histories, list(team.players) + in_ids)
-        watch = _watch(data, proj, ranked, team, gw, horizon_gws(data, proj), flags)
+        games = timing.deadline_games(data, offline=bool(getattr(client, "offline_dir", None)))
+        watch = _watch(data, proj, ranked, team, gw, horizon_gws(data, proj), flags, games)
     except Exception as exc:  # noqa: BLE001
         flags = minutes_flags(data, histories, team.players)
         watch = {"moves": [], "hits": 0,
